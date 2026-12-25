@@ -11,14 +11,25 @@ Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 3. **Tap:** they tap the right one, and it is spoken in a clear voice.
 4. **Learn:** every tap saves another example of how they say it.
 
-## How it guesses
+## The pipeline
+
+```
+ browser (TypeScript)                     server (Python, FastAPI)
+ hold and speak ── 16 kHz WAV ──► 1. make a sound fingerprint
+ + saved fingerprints                2. compare it with saved ones ─────┐
+                                     3. Saaras: write what it hears     │
+                                     4. Prism: chance of each phrase ───┤
+ three cards ◄───── top 3 ────────── 5. join both opinions ◄────────────┘
+ tap one ───────── the phrase ─────► 6. Bulbul: say it clearly
+ save this attempt as a new example
+```
 
 Two opinions are joined, because they fail in different ways:
 
-- **By sound, on the device** ([`public/match.js`](public/match.js)). Compares the recording with earlier ones. It needs no words, so it still works when speech recognition writes nonsense.
-- **By what Sarvam heard** ([`sarvam.js`](sarvam.js)). Saaras writes down what it hears, even if wrong. Prism compares that with what Saaras wrote for each phrase before.
+- **By sound** ([`app/match.py`](app/match.py)). Turns speech into MFCC features and compares them with dynamic time warping, so speaking slower doesn't matter. It needs no words, so it still works when speech recognition writes nonsense.
+- **By what Sarvam heard** ([`app/sarvam.py`](app/sarvam.py)). Saaras writes down what it hears, even if wrong. Prism compares that with what Saaras wrote for each phrase before.
 
-If Sarvam can't be reached, the sound match works alone.
+If Sarvam's speech recognition can't be reached, the sound match works alone. If someone taps the wrong card, tapping another one or "None of these" takes the lesson back.
 
 | Sarvam product | Job |
 |---|---|
@@ -36,29 +47,36 @@ We have **not tested this with real people yet**. For now, Bulbul reads 12 Hindi
 | Worn consonants | 0/12 | 11/12 | 12/12 |
 | Very worn consonants | 0/12 | 12/12 | 12/12 |
 
-Real unclear speech varies far more than this. Run it yourself with `npm run try` (needs ffmpeg and uses a few rupees of credit).
+Real unclear speech varies far more than this. Run it yourself (needs ffmpeg and uses a few rupees of credit):
+
+```bash
+uv run --env-file .env python -m scripts.simulate
+```
 
 ## Run it
 
-You need [Node.js 22 or newer](https://nodejs.org) and a [Sarvam API key](https://indus.sarvam.ai/key-management). There is nothing to install.
+You need [uv](https://docs.astral.sh/uv/) (it installs Python for you), [Node.js 20 or newer](https://nodejs.org) to build the browser code, and a [Sarvam API key](https://indus.sarvam.ai/key-management).
 
 ```bash
-cp .env.example .env   # then add your SARVAM_API_KEY
-npm start              # open http://localhost:8080
-npm test
+cp .env.example .env                       # then add your SARVAM_API_KEY
+npm --prefix web ci
+npm --prefix web run build
+uv run --env-file .env uvicorn app.main:app --port 8080
 ```
 
-Record at least two phrases under **Teach**, then switch to **Talk**.
+Open http://localhost:8080. Record at least two phrases under **Teach**, then switch to **Talk**.
+
+Tests: `uv run python -m pytest`
 
 ## Privacy
 
-Voice data stays in the browser on that device. Audio is sent to Sarvam only to be turned into text, and our server does not save it.
+What the app learns (sound fingerprints and text, not the audio) is saved only in the browser on that device. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam.
 
 ## Status
 
 - [x] Teach phrases, guess, speak, learn from taps
 - [ ] Live call between two phones
 - [ ] Test with people who have unclear speech, with their consent
-- [ ] Starter phrases in every language (the voice and language menu covers 11, but only Hindi has been tested)
+- [ ] Starter phrases in every language (the voice and language menu covers 11, but guessing has only been tested in Hindi)
 
 This is a communication aid, not a medical device.

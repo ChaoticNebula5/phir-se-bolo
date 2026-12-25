@@ -1,0 +1,12 @@
+{
+  "name": "phir-se-bolo-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc && esbuild src/app.ts --bundle --format=esm --target=es2022 --minify --outfile=static/app.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,136 @@
+"""Web server. Recordings are used to answer one request and are never saved or logged."""
+
+import asyncio
+import base64
+import logging
+import time
+from collections import Counter
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, StringConstraints
+from sarvamai.core.api_error import ApiError
+
+from . import match, sarvam
+
+log = logging.getLogger("uvicorn.error")
+MAX_BODY = 6_000_000
+CALLS_PER_MINUTE = 60
+
+Lang = Literal[*sarvam.VOICES]
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Heard = Annotated[str, StringConstraints(max_length=1000)]
+Take = Annotated[str, StringConstraints(max_length=16_000)]
+
+
+class Recording(BaseModel):
+    lang: Lang
+    audio: Annotated[str, StringConstraints(max_length=1_400_000)]  # base64 WAV, up to about 30 s
+
+    def wav(self) -> bytes:
+        try:
+            return base64.b64decode(self.audio, validate=True)
+        except ValueError as e:
+            raise match.BadRecording("Expected a WAV recording.") from e
+
+
+class Phrase(BaseModel):
+    text: Text
+    takes: Annotated[list[Take], Field(min_length=1, max_length=8)]
+    heard: Annotated[list[Heard], Field(max_length=8)]
+
+
+class Attempt(Recording):
+    phrases: Annotated[list[Phrase], Field(min_length=2, max_length=100)]
+
+
+class Speech(BaseModel):
+    lang: Lang
+    text: Text
+
+
+app = FastAPI(title="Phir Se Bolo", docs_url=None, redoc_url=None, openapi_url=None)
+_calls: Counter[tuple[str, int]] = Counter()
+
+
+@app.middleware("http")
+async def protect(request: Request, call_next):
+    """A public link spends real credits, so limit request size and rate."""
+    if request.method == "POST":
+        size = request.headers.get("content-length", "")
+        if not size.isdigit() or int(size) > MAX_BODY:
+            return JSONResponse({"error": "That recording is too long."}, 413)
+        minute = int(time.time() // 60)
+        for old in [key for key in _calls if key[1] != minute]:
+            del _calls[old]
+        who = (request.client.host if request.client else "", minute)
+        _calls[who] += 1
+        if _calls[who] > CALLS_PER_MINUTE:
+            return JSONResponse({"error": "Too many tries. Please wait a minute."}, 429)
+    return await call_next(request)
+
+
+@app.exception_handler(match.BadRecording)
+async def bad_recording(_: Request, e: match.BadRecording):
+    return JSONResponse({"error": str(e)}, 400)
+
+
+@app.exception_handler(ApiError)
+async def sarvam_failed(_: Request, e: ApiError):
+    log.error("Sarvam returned %s: %s", e.status_code, e.body)
+    message = "Out of Sarvam credits." if e.status_code == 402 else "Something went wrong. Please try again."
+    return JSONResponse({"error": message}, 502)
+
+
+async def _hear(wav: bytes, lang: str) -> str:
+    """Speech recognition is a bonus: if it fails, matching by sound still works."""
+    try:
+        return await sarvam.hear(wav, lang)
+    except Exception as e:
+        log.warning("Saaras unavailable: %s", type(e).__name__)
+        return ""
+
+
+@app.post("/api/learn")
+async def learn(r: Recording):
+    """Turn one recording of a known phrase into what the browser saves."""
+    wav = r.wav()
+    sound = match.fingerprint(match.read_wav(wav))
+    return {"take": match.pack(sound), "heard": await _hear(wav, r.lang)}
+
+
+@app.post("/api/guess")
+async def guess(a: Attempt):
+    """Which three phrases did they most likely mean?"""
+    wav = a.wav()
+    sound = match.fingerprint(match.read_wav(wav))
+    takes = [[match.unpack(t) for t in p.takes] for p in a.phrases]
+
+    async def by_words():
+        if not (heard := await _hear(wav, a.lang)):
+            return "", None
+        try:
+            return heard, await sarvam.guess(heard, [(p.text, p.heard) for p in a.phrases])
+        except Exception as e:
+            log.warning("Prism unavailable: %s", type(e).__name__)
+            return heard, None
+
+    by_sound, (heard, words) = await asyncio.gather(asyncio.to_thread(match.score, sound, takes), by_words())
+    chances = match.combine(by_sound, words)
+    best = chances.argsort()[::-1][:3]
+    return {
+        "guesses": [{"index": int(i), "chance": round(float(chances[i]), 3)} for i in best],
+        "take": match.pack(sound),
+        "heard": heard,
+    }
+
+
+@app.post("/api/say")
+async def say(s: Speech):
+    return {"audio": await sarvam.say(s.text, s.lang)}
+
+
+app.mount("/", StaticFiles(directory=Path(__file__).parent.parent / "web" / "static", html=True))

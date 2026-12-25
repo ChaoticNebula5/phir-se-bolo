@@ -1,0 +1,69 @@
+import base64
+import io
+import wave
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import main, sarvam
+
+from .test_match import A, B, word
+
+
+def audio(pcm):
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
+        w.writeframes((pcm * 32767).astype("<i2").tobytes())
+    return base64.b64encode(out.getvalue()).decode()
+
+
+@pytest.fixture
+def client(monkeypatch):
+    async def hear(wav, lang):
+        return "something odd"
+
+    async def guess(heard, phrases):
+        return [1 / len(phrases)] * len(phrases)
+
+    monkeypatch.setattr(sarvam, "hear", hear)
+    monkeypatch.setattr(sarvam, "guess", guess)
+    main._calls.clear()
+    return TestClient(main.app)
+
+
+def teach(client):
+    phrases = []
+    for text, tones in (("chai", A), ("paani", B)):
+        r = client.post("/api/learn", json={"lang": "hi-IN", "audio": audio(word(tones, 0.6))}).json()
+        phrases.append({"text": text, "takes": [r["take"]], "heard": [r["heard"]]})
+    return phrases
+
+
+def test_teach_then_guess(client):
+    r = client.post("/api/guess", json={"lang": "hi-IN", "audio": audio(word(B, 0.8)), "phrases": teach(client)})
+    assert r.status_code == 200
+    assert r.json()["guesses"][0]["index"] == 1
+
+
+def test_guess_still_works_when_sarvam_is_down(client, monkeypatch):
+    phrases = teach(client)
+
+    async def down(*_):
+        raise TimeoutError
+
+    monkeypatch.setattr(sarvam, "hear", down)
+    r = client.post("/api/guess", json={"lang": "hi-IN", "audio": audio(word(A, 0.8)), "phrases": phrases})
+    assert r.json()["guesses"][0]["index"] == 0
+
+
+@pytest.mark.parametrize("sent", ["not base64!", base64.b64encode(b"not a wav").decode(), audio(word(A, 0.01))])
+def test_bad_audio_gets_a_clear_error(client, sent):
+    r = client.post("/api/learn", json={"lang": "hi-IN", "audio": sent})
+    assert r.status_code == 400 and r.json()["error"]
+
+
+def test_requests_are_limited(client):
+    codes = [client.post("/api/say", json={}).status_code for _ in range(main.CALLS_PER_MINUTE + 1)]
+    assert codes[-2:] == [422, 429]
+    assert client.post("/api/say", content=b"x" * (main.MAX_BODY + 1)).status_code == 413
