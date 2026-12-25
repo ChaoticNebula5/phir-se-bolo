@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phir Se Bolo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Phir Se Bolo</h1>
+  <nav>
+    <button id="tab-talk" aria-pressed="true">Talk</button>
+    <button id="tab-teach" aria-pressed="false">Teach</button>
+  </nav>
+</header>
+<main id="talk">
+  <button id="mic" class="mic">Hold &amp; speak</button>
+  <p id="status" role="status">Hold the button, say a phrase, then let go.</p>
+  <h2 id="ask" hidden>Did you mean...?</h2>
+  <div id="cards"></div>
+  <button id="none" class="none" hidden>None of these, try again</button>
+</main>
+<main id="teach" hidden>
+  <p>Record each phrase <b>twice</b>, the way they normally say it. Recordings stay on this device. They are sent to Sarvam only to be turned into text.</p>
+  <label>Language
+    <select id="lang">
+      <option value="hi-IN">हिन्दी</option><option value="bn-IN">বাংলা</option><option value="gu-IN">ગુજરાતી</option>
+      <option value="kn-IN">ಕನ್ನಡ</option><option value="ml-IN">മലയാളം</option><option value="mr-IN">मराठी</option>
+      <option value="od-IN">ଓଡ଼ିଆ</option><option value="pa-IN">ਪੰਜਾਬੀ</option><option value="ta-IN">தமிழ்</option>
+      <option value="te-IN">తెలుగు</option><option value="en-IN">English</option>
+    </select>
+  </label>
+  <form id="add"><input id="new" maxlength="200" placeholder="Add a phrase they say often" aria-label="New phrase"><button>Add</button></form>
+  <ul id="list"></ul>
+  <p id="teach-status" role="status"></p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

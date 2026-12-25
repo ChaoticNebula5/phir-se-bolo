@@ -1,0 +1,12 @@
+{
+  "name": "phir-se-bolo",
+  "version": "0.1.0",
+  "description": "Voice calls for people with unclear speech. Built with Sarvam AI.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "test": "node --test",
+    "try": "node --env-file=.env scripts/simulate.js"
+  }
+}
