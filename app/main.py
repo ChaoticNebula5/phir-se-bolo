@@ -9,9 +9,10 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 from sarvamai.core.api_error import ApiError
 
 from . import calls, match, sarvam
@@ -22,7 +23,8 @@ CALLS_PER_MINUTE = 60
 
 Lang = Literal[*sarvam.VOICES]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Heard = Annotated[str, StringConstraints(max_length=1000)]
+# Speech recognition sometimes repeats itself for pages on unclear speech, so shorten it instead of refusing it.
+Heard = Annotated[str, AfterValidator(lambda text: text[:200])]
 Take = Annotated[str, StringConstraints(max_length=16_000)]
 
 
@@ -82,6 +84,13 @@ async def bad_recording(_: Request, e: match.BadRecording):
     return JSONResponse({"error": str(e)}, 400)
 
 
+@app.exception_handler(RequestValidationError)
+async def bad_request(request: Request, e: RequestValidationError):
+    # Only where and what kind: the values are recordings and private phrases.
+    log.warning("%s refused: %s", request.url.path, [(err["loc"], err["type"]) for err in e.errors()][:5])
+    return JSONResponse({"error": "Something in that request wasn't right. Refresh the page and try again."}, 422)
+
+
 @app.exception_handler(ApiError)
 async def sarvam_failed(_: Request, e: ApiError):
     log.error("Sarvam returned %s: %s", e.status_code, e.body)
@@ -92,7 +101,7 @@ async def sarvam_failed(_: Request, e: ApiError):
 async def _hear(wav: bytes, lang: str) -> str:
     """Speech recognition is a bonus: if it fails, matching by sound still works."""
     try:
-        return await sarvam.hear(wav, lang)
+        return (await sarvam.hear(wav, lang))[:200]
     except Exception as e:
         log.warning("Saaras unavailable: %s", type(e).__name__)
         return ""

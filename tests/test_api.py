@@ -48,6 +48,18 @@ def test_teach_then_guess(client):
     assert r.json()["sure"] is True
 
 
+def test_a_runaway_transcript_does_not_break_guessing(client, monkeypatch):
+    phrases = teach(client)
+    phrases[0]["heard"] = ["la " * 2000]  # saved by an earlier version
+
+    async def hear(wav, lang):
+        return "la " * 2000
+
+    monkeypatch.setattr(sarvam, "hear", hear)
+    r = client.post("/api/guess", json={"lang": "hi-IN", "audio": audio(word(A, 0.8)), "phrases": phrases})
+    assert r.status_code == 200 and len(r.json()["heard"]) <= 200
+
+
 def test_something_never_taught_is_not_sure(client, monkeypatch):
     async def guess(heard, phrases):
         return [1 / len(phrases)] * len(phrases), 0.02
