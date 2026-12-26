@@ -80,10 +80,28 @@ To test "I'm not sure", each phrase is also said to an app that was never taught
 
 The cut-off was chosen using these same recordings, so expect worse on new voices.
 
+**Other languages.** The same check with six starter phrases per language and worn consonants (English is only slurred):
+
+| Language | Right phrase first | In top 3 | Never-taught caught | Taught wrongly refused |
+|---|---|---|---|---|
+| English | 6/6 | 6/6 | 18/18 | 0/18 |
+| Bengali | 6/6 | 6/6 | 17/18 | 6/18 |
+| Gujarati | 6/6 | 6/6 | 17/18 | 0/18 |
+| Kannada | 6/6 | 6/6 | 18/18 | 0/18 |
+| Malayalam | 5/6 | 6/6 | 15/18 | 1/18 |
+| Marathi | 6/6 | 6/6 | 17/18 | 1/18 |
+| Odia | 6/6 | 6/6 | 18/18 | 3/18 |
+| Punjabi | 6/6 | 6/6 | 13/18 | 0/18 |
+| Tamil | 6/6 | 6/6 | 18/18 | 0/18 |
+| Telugu | 6/6 | 6/6 | 18/18 | 1/18 |
+
+Six phrases is a small test, and computer voices are far more regular than people.
+
 Real unclear speech varies far more than this. Run it yourself (needs ffmpeg and uses a few rupees of credit):
 
 ```bash
-uv run --env-file .env python -m scripts.simulate
+uv run --env-file .env python -m scripts.simulate              # Hindi
+uv run --env-file .env python -m scripts.simulate ta-IN bn-IN  # other languages
 ```
 
 ## Run it

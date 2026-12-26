@@ -103,6 +103,7 @@ dialog::backdrop { background: #1a1710b3; }
 #asked { margin-bottom: 20px; padding: 18px; border-radius: 18px; background: #fff; display: grid; gap: 12px; } #asked label { margin: 0; } #asked input { background: #f1eee4; font-size: 23px; } #asked #dont-know { background: #f1eee4; }
 #hear { font-weight: 650; display: flex; align-items: center; justify-content: space-between; gap: 12px; } #hear select { flex: 1; max-width: 260px; }
 
+@media (max-width: 374px) { h1 { font-size: 31px; white-space: nowrap; } nav button { padding: 8px 12px; } }
 @media (max-width: 859px) {
   .answering #mic { width: 104px; height: 104px; } .answering #mic > svg { width: 48px; height: 48px; }
   .answering .hold { margin-top: 8px; } .answering .hold b { font-size: 24px; } .answering #hold-en { display: none; } .answering .speak { padding: 12px 0; }
