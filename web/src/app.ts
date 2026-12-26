@@ -140,16 +140,50 @@ async function unlearn(p: Phrase, e: Example) {
 // ---- Talk ----
 const status = $('status'), cards = $('cards');
 let undo: (() => Promise<void>) | undefined; // takes back what the last tap taught
+let attempt: Example | undefined; // the last thing they said, until we know what it meant
+let asking = false;
 function clearCards() {
   cards.replaceChildren();
   $('ask').hidden = $('none').hidden = true;
-  undo = undefined;
+  undo = attempt = undefined;
+  $('meant').hidden = true;
+  if (asking) void call?.ask(); // never mind
+  asking = false;
 }
 $('none').onclick = async () => {
   await undo?.();
+  const missed = attempt;
   clearCards();
   drawList();
-  status.textContent = 'Okay. Hold the button and say it again.';
+  if (missed && call?.hasCompany()) { attempt = missed; await askFamily(); }
+  else status.textContent = 'Okay. Hold the button and say it again, or add the phrase under Teach.';
+};
+
+// ---- When every guess is wrong, the family can say what was meant ----
+async function askFamily() {
+  asking = true;
+  $('meant').hidden = true;
+  status.textContent = "I asked them what you meant. You can also hold the button and say it again.";
+  await call?.ask(langMenu.value);
+}
+function familySays(text: string) {
+  if (!attempt) return;
+  asking = false;
+  status.textContent = '';
+  $('meant-text').textContent = text;
+  $('meant').hidden = false;
+}
+$('no').onclick = askFamily;
+$('yes').onclick = async () => {
+  const text = $('meant-text').textContent!, said = attempt;
+  if (!said) return;
+  clearCards();
+  let p = inLanguage().find((x) => x.text === text);
+  if (!p) phrases.push(p = newPhrase(text, langMenu.value));
+  await learn(p, said);
+  drawList();
+  status.textContent = p.takes.length < 2 ? 'Learned it. Record it once more under Teach, so I know it better.' : 'Learned it.';
+  try { await speak(p); } catch (e) { status.textContent = (e as Error).message; }
 };
 
 holdToRecord($('mic'), status, async (audio) => {
@@ -160,7 +194,8 @@ holdToRecord($('mic'), status, async (audio) => {
   const result = await post<Guess>('/api/guess', {
     audio, lang: langMenu.value, phrases: known.map(({ text, takes, heard }) => ({ text, takes, heard })),
   });
-  status.textContent = result.sure ? '' : "I'm not sure. If it's none of these, teach it to me first.";
+  attempt = { take: result.take, heard: result.heard };
+  status.textContent = result.sure ? '' : "I'm not sure. If it's none of these, tap the button below them.";
   $('ask').textContent = result.sure ? 'Did you mean...?' : 'Is it one of these?';
   $('ask').hidden = $('none').hidden = false;
   for (const { index } of result.guesses) {
@@ -193,7 +228,8 @@ startButton.onclick = async () => {
     call = await startCall({
       mic: stream.getAudioTracks()[0],
       onStatus: (t) => { callStatus.textContent = t; },
-      onEnd: (why) => { call = undefined; callStatus.textContent = why; $('in-call').hidden = true; startButton.hidden = false; },
+      onMeant: familySays,
+      onEnd: (why) => { call = undefined; asking = false; callStatus.textContent = why; $('in-call').hidden = true; startButton.hidden = false; },
     });
     $<HTMLInputElement>('link').value = callLink();
     startButton.hidden = true; $('in-call').hidden = false;

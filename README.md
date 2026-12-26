@@ -13,6 +13,8 @@ Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 
 **On a call:** tap **Call family** and send the link. The other person opens it in a browser, with nothing to install, and both talk normally. When a card is tapped, the clear voice plays into the call and the words appear on the other screen. The person's own voice is still heard; their microphone only pauses while the clear voice plays, so it isn't heard twice.
 
+**When every guess is wrong:** tap **None of these**. The family's screen asks "What did they mean?". They work it out by talking, type it, and the person confirms with **Yes**. The app saves the phrase with the recording just made, so it can guess it next time.
+
 ## The pipeline
 
 ```
@@ -97,12 +99,13 @@ Tests: `uv run python -m pytest`
 
 ## Privacy
 
-What the app learns (sound fingerprints and text, not the audio) is saved only in the browser on that device. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam. During a call, live audio and the tapped phrases pass through LiveKit. This app does not record calls or send LiveKit any names.
+What the app learns (sound fingerprints and text, not the audio) is saved only in the browser on that device. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam. During a call, live audio, the tapped phrases and what the family types pass through LiveKit. This app does not record calls or send LiveKit any names.
 
 ## Status
 
 - [x] Teach phrases, guess, speak, learn from taps
 - [x] Say "I'm not sure" when nothing fits
+- [x] Family can teach a missed phrase during the call (tested between two browsers with simulated speech)
 - [x] Live call between a laptop and a phone on different networks
 - [ ] Live call between two phones, including an iPhone
 - [ ] Test with people who have unclear speech, with their consent

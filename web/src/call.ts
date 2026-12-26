@@ -2,7 +2,6 @@
 import { Room, RoomEvent, Track, DisconnectReason } from 'livekit-client';
 
 const ALONE_LIMIT = 10 * 60_000; // a forgotten tab shouldn't use up the free minutes
-const TOPIC = 'phrase';
 
 export interface Phrase { text: string; lang: string }
 interface Options {
@@ -10,11 +9,13 @@ interface Options {
   mic: MediaStreamTrack;
   onStatus: (text: string) => void;
   onPhrase?: (p: Phrase) => void;
+  onAsk?: (lang: string | null) => void; // they want help with a phrase, or no longer do
+  onMeant?: (text: string) => void; // the family's answer
   onEnd: (why: string) => void;
 }
 export type Call = Awaited<ReturnType<typeof startCall>>;
 
-export async function startCall({ code, mic, onStatus, onPhrase, onEnd }: Options) {
+export async function startCall({ code, mic, onStatus, onPhrase, onAsk, onMeant, onEnd }: Options) {
   const r = await fetch('/api/call', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: code ?? null }) });
   const pass = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(pass.error ?? 'The call could not start. Please try again.');
@@ -24,6 +25,9 @@ export async function startCall({ code, mic, onStatus, onPhrase, onEnd }: Option
   const speakers = new Set<HTMLMediaElement>();
   let met = false, ended = false, clock = 0, alone = 0, since = 0, clear: { ctx: AudioContext; out: MediaStreamAudioDestinationNode } | undefined;
   let playing: AudioBufferSourceNode | undefined;
+
+  const send = (topic: 'phrase' | 'ask' | 'meant', body: Partial<Phrase>) =>
+    room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(body)), { reliable: true, topic });
 
   function finish(why: string) {
     if (ended) return;
@@ -59,15 +63,17 @@ export async function startCall({ code, mic, onStatus, onPhrase, onEnd }: Option
     })
     .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((s) => { speakers.delete(s); s.remove(); }))
     .on(RoomEvent.ParticipantConnected, refresh)
-    .on(RoomEvent.ParticipantDisconnected, refresh)
+    .on(RoomEvent.ParticipantDisconnected, () => { onAsk?.(null); refresh(); })
     .on(RoomEvent.Reconnecting, () => { clearInterval(clock); onStatus('Connection lost. Reconnecting...'); })
     .on(RoomEvent.Reconnected, refresh)
     .on(RoomEvent.DataReceived, (data, _from, _kind, topic) => {
-      if (topic !== TOPIC) return;
       try {
         const { text, lang } = JSON.parse(new TextDecoder().decode(data));
-        if (typeof text === 'string' && typeof lang === 'string') onPhrase?.({ text: text.slice(0, 200), lang });
-      } catch { /* not a phrase, ignore it */ }
+        const said = typeof text === 'string' ? text.trim().slice(0, 200) : '';
+        if (topic === 'ask') onAsk?.(typeof lang === 'string' ? lang : null);
+        else if (topic === 'meant' && said) onMeant?.(said);
+        else if (topic === 'phrase' && said && typeof lang === 'string') onPhrase?.({ text: said, lang });
+      } catch { /* not a message we know, ignore it */ }
     })
     .on(RoomEvent.Disconnected, (reason) => finish(reason === DisconnectReason.CLIENT_INITIATED ? 'Call ended.' : 'The call was cut off. Please start it again.'));
 
@@ -88,6 +94,10 @@ export async function startCall({ code, mic, onStatus, onPhrase, onEnd }: Option
   return {
     code: pass.room as string,
     hangUp: () => finish('Call ended.'),
+    hasCompany: () => room.remoteParticipants.size > 0,
+    /** Ask the family what was meant. No language means never mind. */
+    ask: (lang?: string) => send('ask', { lang }),
+    meant: (text: string) => send('meant', { text }),
     /** Turn the other person down, so they aren't recorded while someone holds the button. */
     quiet(on: boolean) { speakers.forEach((s) => { s.volume = on ? 0.1 : 1; }); },
     /** Play a clear voice here and into the call, and show the words on the other screen. */
@@ -98,7 +108,7 @@ export async function startCall({ code, mic, onStatus, onPhrase, onEnd }: Option
       }
       const sound = await ctx.decodeAudioData(wav);
       await ctx.resume();
-      await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(phrase)), { reliable: true, topic: TOPIC });
+      await send('phrase', phrase);
       playing?.stop();
       const src = playing = ctx.createBufferSource();
       src.buffer = sound;

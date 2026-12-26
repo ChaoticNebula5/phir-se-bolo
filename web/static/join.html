@@ -13,6 +13,11 @@
   <p id="hint">Someone in your family wants to talk to you. When a word is hard to understand, they can tap it, and you'll hear it in a clear voice and see it here.</p>
   <button id="join" class="call">Join the call</button>
   <p id="status" role="status"></p>
+  <form id="asked" hidden>
+    <label for="answer"><b>What did they mean?</b> Ask them, then type it here. The app will learn how they say it.</label>
+    <input id="answer" maxlength="200" autocomplete="off">
+    <div class="pair"><button class="call">Send</button><button type="button" id="dont-know">I don't know</button></div>
+  </form>
   <div id="said" aria-live="polite"></div>
   <button id="leave" class="end" hidden>Hang up</button>
 </main>

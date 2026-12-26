@@ -127,6 +127,12 @@ The menu lists 11 languages and each has a voice, but only Hindi has starter phr
 - Check on a small phone, with large text, and with a keyboard.
 - Finish the README, record the demo video, and test every link in a private window.
 
+### 8. Family teaches missed phrases during a call (built)
+
+"None of these" asks the family what was meant (`askFamily()` in `web/src/app.ts`, the form in `web/src/join.ts`). Nothing is learned until the person taps **Yes**. Tested between two browsers with simulated speech.
+
+**Still to do:** try it on a real call. Let the family say the phrase instead of typing it, because many people can't type in Hindi easily.
+
 ### Only if everything above is done
 - Sarvam-105B: suggest phrases to teach from a short description of the person's day.
 - Voice cloning: use the person's own earlier voice for the clear speech, only with their consent.

@@ -28,7 +28,12 @@
   <p id="status" role="status">Hold the button, say a phrase, then let go.</p>
   <h2 id="ask" hidden>Did you mean...?</h2>
   <div id="cards"></div>
-  <button id="none" class="none" hidden>None of these, try again</button>
+  <div id="meant" hidden>
+    <h2>Did you mean this?</h2>
+    <div class="card" id="meant-text"></div>
+    <div class="pair"><button id="yes" class="call">Yes</button><button id="no">No</button></div>
+  </div>
+  <button id="none" class="none" hidden>None of these</button>
 </main>
 <main id="teach" hidden>
   <p>Record each phrase <b>twice</b>, the way they normally say it. What the app learns is saved only on this device. Recordings and phrases are sent to our server and Sarvam to work out each guess, and our server doesn't keep them.</p>
