@@ -12,39 +12,39 @@ It only guesses phrases it has been taught. It does not try to understand any ne
 
 ## Pick up here
 
-**Dhruv is away on 27 and 28 December.** Anyone on the team, or their coding agent, can continue from this file alone.
+**I'm (Dhruv) away on 27 and 28 December.** Any of you can continue from this file alone.
 
-1. **Get access.** You need to be a collaborator on this repo. Dhruv adds people at *Settings → Collaborators*.
+1. **Get access.** You need to be a collaborator on this repo. I've sent invites, check your email.
 2. **Get your own keys.** A Sarvam key from https://indus.sarvam.ai/key-management goes in your own `.env`. For calls, make a free LiveKit Cloud project or run LiveKit locally (README, "Calls"). You don't need the keys of the live site.
 3. **Pick the first task below with an open owner**, put your name on it, and give your agent this: *"Read README.md and PLAN.md, then do task N. Follow the rules."*
 4. **Pushing to `main` updates https://phir-se-bolo.vercel.app in about 30 seconds.** Open the site afterwards and try it. If it broke, run `git revert HEAD` and push.
 
-**Every day needs at least one real commit before midnight IST** (daily commits earn points, and all five days earn a bonus). Tasks 9 to 12 are small enough for one evening each.
+**Every day needs at least one real commit before midnight IST** (daily commits earn points, and all five days earn a bonus). Tasks 10 to 12 are small enough for one evening each.
 
-**When something new works on the live site**, send "Update your project" on the hackathon page with the same details as before. Reviews take about 3 hours and stop between 12 AM and 8 AM. Tick only the Sarvam products we really use. Today that is Prism, Saaras, Bulbul and Mayura.
+**When something new works on the live site**, send "Update your project" on the hackathon page with the same details as before. Reviews take about 3 hours and stop between 12 AM and 8 AM. Tick only the Sarvam products we really use. Today that is Prism, Saaras, Bulbul, Mayura and 105B.
 
 ## What works today
 
 Checked on the live site on 26 December:
 
 - Teach phrases, guess, speak the chosen one, learn from the tap, undo a wrong tap
-- Say "I'm not sure" when it doesn't sound like a taught phrase. **It says this too often**, see task 6
+- Say "I'm not sure" when it doesn't sound like a taught phrase. See task 6
 - Tap a picture card to say a phrase without speaking. Listen to a guess before sending it
 - Call family with a link. Works between a laptop and an iPhone on different networks. **Not tried between two phones yet**
 - The family picks a language and hears the phrase in it (tested Hindi to Tamil)
-- When every guess is wrong, type what was meant, or the family types it on a call, and the app learns it
+- When every guess is wrong, pick a topic and then a phrase, closest sound first. "More ideas" asks 105B. The app learns from it
 - A team member tried it with their own clear voice and reports the right phrase was always in the top three. Everything else is simulated speech. Not tested with anyone who has unclear speech
 
 | File | Job |
 |---|---|
 | `app/match.py` | Sound fingerprints (MFCC), comparison (dynamic time warping), joining the two scores |
-| `app/sarvam.py` | Every call to Sarvam: Saaras, Prism, Bulbul, Mayura |
+| `app/sarvam.py` | Every call to Sarvam: Saaras, Prism, Bulbul, Mayura, 105B |
 | `app/main.py` | FastAPI routes, input checks, request limits |
 | `app/calls.py` | Passes for joining a LiveKit call |
 | `web/src/call.ts` | The call itself, used by both sides |
 | `web/src/join.ts` | The family's page, opened from the link |
 | `web/src/app.ts` | Recording, Teach and Talk screens, storage in the browser |
-| `web/src/languages.ts` | First phrases and the speaker's words on screen, for each language |
+| `web/src/languages.ts` | First phrases, topics with their phrases, and the speaker's words on screen, for each language |
 | `web/src/pictures.ts` | The drawings, and which words pick which drawing |
 | `web/src/shared.ts` | Small helpers used by both pages |
 | `web/static/` | HTML and CSS. The `.js` files are built, so never edit or commit them |
@@ -57,6 +57,7 @@ Checked on the live site on 26 December:
 | `POST /api/guess` | `lang`, `audio`, `phrases` | `guesses` (top 3), `sure`, `take`, `heard` |
 | `POST /api/say` | `lang`, `text` | `audio` |
 | `POST /api/translate` | `lang`, `to`, `text` | `text`. Also fixes Hindi typed in English letters |
+| `POST /api/ideas` | `lang`, `topic`, `heard`, `phrases`, `more` | `phrases`, closest in sound first. `more` adds new ones from 105B |
 | `POST /api/call` | `room`, or nothing to start a new call | `url`, `token`, `room` |
 
 `audio` is base64 WAV, 16 kHz, mono, 16-bit.
@@ -108,7 +109,7 @@ One iPhone and one Android, one on Wi-Fi and one on mobile data, in different ro
 Teach six phrases, twice each, including the similar "पानी दे दो", "दवाई दे दो" and "खाना दे दो". Say each one five times. Count: first, in the top three, or not there. Repeat with a fan or TV on. Put a table in the README that describes people only in general terms, such as "2 team members, clear speech". If someone with unclear speech wants to try, get their clear consent first, stop whenever they want, and keep names and recordings out of this repo.
 
 **3. Check the languages** · Owner: _open_ · 5 minutes per language
-Everything in `web/src/languages.ts` except Hindi and English is a draft. Read your language's lines out loud. Fix what nobody would say, and note in the README who checked it ("checked by a native speaker").
+Everything in `web/src/languages.ts` except Hindi and English is a draft. Read your language's lines out loud. Hindi and English have 12 phrases per topic and the others 4, so add 8 more if you can. Fix what nobody would say, and note in the README who checked it ("checked by a native speaker").
 
 **4. Submission** · Owner: _open_ · 29 December
 The final form comes through Discord 1 to 2 days before the end. Everyone on the team must be registered on Luma. Record a new demo video, because the [current one](https://youtu.be/pBIEQ_2zvHU) shows the old design. Open every link in a private window. Submit by 8 PM.
@@ -119,15 +120,9 @@ The final form comes through Discord 1 to 2 days before the end. Everyone on the
 See how long the first visit takes after an hour without visitors. After a few quiet minutes it was fine: 0.4 s for the page and 0.2 s for the server. Check that two devices don't share one request limit (60 a minute, `protect()` in `app/main.py`).
 
 **6. Make "I'm not sure" less nervous** · Owner: Dhruv, needs numbers from the live site
-`doubt()` in `app/match.py` was tuned on simulated speech. With a real voice it doubted guesses that were right. Each guess on the live site logs one line with numbers only: `doubt 0.57, known 0.51, nearest [3.04, 3.42, 3.77]`. Collect about 20 lines from *Vercel → phir-se-bolo → Logs* for phrases that were taught and 10 for phrases that weren't, then move the cut-off (0.82 and 0.04 in `doubt()`). Run `scripts.simulate` before and after. **Done when** taught phrases are doubted less than one time in ten.
+`doubt()` in `app/match.py` was tuned on simulated speech. With a real voice it doubted guesses that were right. **One cause is fixed (26 Dec):** the first hold of a call also sent everything the microphone had heard since the call began. So first check if it is still a problem. Each guess on the live site logs one line with numbers only: `doubt 0.57, known 0.51, nearest [3.04, 3.42, 3.77]`. Collect about 20 lines from *Vercel → phir-se-bolo → Logs* for phrases that were taught and 10 for phrases that weren't, then move the cut-off (0.82 and 0.04 in `doubt()`). Run `scripts.simulate` before and after. **Done when** taught phrases are doubted less than one time in ten.
 
-**9. The family says it instead of typing** · Owner: _open_ · good for 27 December
-Typing Hindi is hard for many people. On the family's "What did they mean?" form (`web/src/join.ts`), add a hold-to-speak button that fills the text box, so they can still correct it.
-- Move `openMic`, `to16k`, `wav` and `holdToRecord` from `web/src/app.ts` into a new `web/src/record.ts` and use them on both pages.
-- Add a route `POST /api/write` (`lang`, `audio` → `text`) that calls Saaras in its normal transcribing mode, not `verbatim`. Look the mode up in the docs. Don't log the text.
-- **Done when** a test covers the route and a phrase spoken on the family's page is learned on the other side.
-
-**10. Move what it learned to another phone** · Owner: _open_ · good for 28 December
+**10. Move what it learned to another phone** · Owner: _open_ · good for 27 December
 A phrase taught on one device exists only there. Under Teach, add "Save a copy" (downloads one JSON file with phrases, examples and pictures) and "Open a copy" (merges it: same language and text joins, keep the last 8 examples). Check the file's shape before saving anything. No server and no accounts. **Done when** a copy from a laptop works on a phone.
 
 **11. Add to the home screen** · Owner: _open_ · small
@@ -138,7 +133,7 @@ The big words are already in 11 languages. The small status lines ("Listening...
 
 ### Done
 
-7\. New design with picture cards and "listen first". 8\. Family teaches a missed phrase. Also: "I'm not sure", the public link, translation for the family, first phrases in 11 languages.
+7\. New design with picture cards and "listen first". 8\. Finding a phrase it was never taught. 9\. Dropped: it had the family type what was meant, but they are the ones who couldn't understand. Also: "I'm not sure", the public link, translation for the family, first phrases in 11 languages.
 
 ### Only if everything above is done
 - Sarvam 105B: suggest phrases to teach from a short description of the person's day.
@@ -146,6 +141,7 @@ The big words are already in 11 languages. The small status lines ("Listening...
 
 ## Decisions made
 
+- **Never ask the family what was meant.** Only the speaker knows. Help the speaker find it.
 - **Calls:** LiveKit Cloud. Its secret stays on the server. The free plan stops new calls once the monthly minutes run out, so keep some for judging.
 - **Hosting:** Vercel, because the team wants a free host.
 - **Translation:** Mayura (`mayura:v1`, `classic-colloquial`, `fully-native`). `sarvam-translate:v1` turned "पानी दे दो" into "Two of water".
@@ -156,6 +152,6 @@ The big words are already in 11 languages. The small status lines ("Listening...
 | Day | Aim |
 |---|---|
 | 26 Dec | Done: call, public link, translation, new design |
-| 27 Dec | Tasks 1 and 3. Task 9 |
-| 28 Dec | Task 2. Tasks 6 and 10. Watch Discord for the final form |
+| 27 Dec | Tasks 1 and 3. Task 10 |
+| 28 Dec | Task 2. Tasks 6 and 12. Watch Discord for the final form |
 | 29 Dec | No new features after noon. New demo video, README, submit by 8 PM |
