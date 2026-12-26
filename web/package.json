@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc && esbuild src/app.ts --bundle --format=esm --target=es2022 --minify --outfile=static/app.js"
+    "build": "tsc && rm -f static/*.js && esbuild src/app.ts src/join.ts --bundle --splitting --format=esm --target=es2022 --minify --outdir=static"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "livekit-client": "2.26.3"
   }
 }

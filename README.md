@@ -11,6 +11,8 @@ Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 3. **Tap:** they tap the right one, and it is spoken in a clear voice.
 4. **Learn:** every tap saves another example of how they say it.
 
+**On a call:** tap **Call family** and send the link. The other person opens it in a browser, with nothing to install, and both talk normally. When a card is tapped, the clear voice plays into the call and the words appear on the other screen. The person's own voice is still heard; their microphone only pauses while the clear voice plays, so it isn't heard twice.
+
 ## The pipeline
 
 ```
@@ -38,6 +40,8 @@ If Sarvam's speech recognition can't be reached, the sound match works alone. If
 | Saaras v4 | Writes down what the speech sounds like |
 | Prism | Gives each saved phrase a probability, and says whether it was a known phrase at all |
 | Bulbul v4 Flash | Says the chosen phrase clearly |
+
+Calls use [LiveKit](https://livekit.com): [`web/src/call.ts`](web/src/call.ts) in the browser, and [`app/calls.py`](app/calls.py) to hand out short-lived passes. Each call has a random code and room for two people.
 
 ## First results (simulated speech only)
 
@@ -78,17 +82,29 @@ uv run --env-file .env uvicorn app.main:app --port 8080
 
 Open http://localhost:8080. Record at least two phrases under **Teach**, then switch to **Talk**.
 
+### Calls
+
+Calls also need a LiveKit server. Add the URL, key and secret of a [LiveKit Cloud](https://cloud.livekit.io) project to `.env`, or run one on your own computer:
+
+```bash
+docker run --rm --network host livekit/livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1
+# in .env: LIVEKIT_URL=ws://127.0.0.1:7880  LIVEKIT_API_KEY=devkey  LIVEKIT_API_SECRET=secret
+```
+
+Then open the call link in a second browser window. To call between phones, the app must be on an HTTPS address, or browsers block the microphone.
+
 Tests: `uv run python -m pytest`
 
 ## Privacy
 
-What the app learns (sound fingerprints and text, not the audio) is saved only in the browser on that device. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam.
+What the app learns (sound fingerprints and text, not the audio) is saved only in the browser on that device. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam. During a call, live audio and the tapped phrases pass through LiveKit. This app does not record calls or send LiveKit any names.
 
 ## Status
 
 - [x] Teach phrases, guess, speak, learn from taps
 - [x] Say "I'm not sure" when nothing fits
-- [ ] Live call between two phones
+- [x] Live call between two browsers on one computer
+- [ ] Live call between two phones on different networks
 - [ ] Test with people who have unclear speech, with their consent
 - [ ] Starter phrases in every language (the voice and language menu covers 11, but guessing has only been tested in Hindi)
 

@@ -9,6 +9,7 @@ button { cursor: pointer; } button:disabled { opacity: .5; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #1971c2; outline-offset: 2px; }
 nav button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
 #talk { text-align: center; }
+header { margin-bottom: 16px; }
 .mic { width: 180px; height: 180px; margin: 28px auto 12px; border-radius: 50%; border: 5px solid var(--red); font-size: 22px; font-weight: 600; touch-action: none; user-select: none; -webkit-user-select: none; }
 .on { background: var(--red) !important; color: #fff; }
 .card { display: block; width: 100%; margin: 10px 0; padding: 20px; font-size: 24px; text-align: left; }
@@ -18,3 +19,11 @@ form { display: flex; gap: 8px; margin: 16px 0; } form input { flex: 1; min-widt
 ul { list-style: none; padding: 0; }
 li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 li span { flex: 1; } li button { touch-action: none; user-select: none; -webkit-user-select: none; }
+.call { width: 100%; background: #2b8a3e; border-color: #2b8a3e; color: #fff; font-weight: 600; }
+.end { width: 100%; background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+.pair { display: flex; gap: 8px; margin-top: 8px; }
+#link { width: 100%; font-size: 14px; }
+#call-status { margin: 8px 0 0; min-height: 1.5em; }
+#family { text-align: center; }
+#said p { font-size: 26px; margin: 12px 0; padding: 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; overflow-wrap: anywhere; }
+#said p:first-child { font-size: 40px; font-weight: 700; line-height: 1.4; border: 4px solid var(--red); }

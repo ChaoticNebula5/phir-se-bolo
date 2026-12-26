@@ -14,7 +14,7 @@ It only guesses phrases it has been taught. It does not try to understand any ne
 
 - Teach phrases, guess, speak the chosen one, learn from the tap, undo a wrong tap
 - Say "I'm not sure" when it doesn't sound like a taught phrase
-- One phone only. **There is no call yet**
+- Call family with a link. **Tested between two browsers on one computer, not on phones yet**
 - Tested with simulated Hindi speech, plus a first try with a team member's own clear voice. Not tested with anyone who has unclear speech
 
 | File | Job |
@@ -22,8 +22,11 @@ It only guesses phrases it has been taught. It does not try to understand any ne
 | `app/match.py` | Sound fingerprints (MFCC), comparison (dynamic time warping), joining the two scores |
 | `app/sarvam.py` | Every call to Sarvam: Saaras, Prism, Bulbul |
 | `app/main.py` | FastAPI routes, input checks, request limits |
+| `app/calls.py` | Passes for joining a LiveKit call |
+| `web/src/call.ts` | The call itself, used by both sides |
+| `web/src/join.ts` | The family's page, opened from the link |
 | `web/src/app.ts` | Recording, Teach and Talk screens, storage in the browser |
-| `web/static/` | HTML and CSS. `app.js` is built, so never edit or commit it |
+| `web/static/` | HTML and CSS. The `.js` files are built, so never edit or commit them |
 | `scripts/simulate.py` | Accuracy check with simulated speech |
 | `tests/` | Fast tests that never call Sarvam |
 
@@ -32,6 +35,7 @@ It only guesses phrases it has been taught. It does not try to understand any ne
 | `POST /api/learn` | `lang`, `audio` | `take` (fingerprint), `heard` |
 | `POST /api/guess` | `lang`, `audio`, `phrases` | `guesses` (top 3), `sure`, `take`, `heard` |
 | `POST /api/say` | `lang`, `text` | `audio` |
+| `POST /api/call` | `room`, or nothing to start a new call | `url`, `token`, `room` |
 
 `audio` is base64 WAV, 16 kHz, mono, 16-bit.
 
@@ -66,12 +70,11 @@ uv run --env-file .env python -m scripts.simulate
 Tasks 4, 5 and 6 can be done in parallel now. Task 1 is in progress. Task 3 needs a team decision first.
 
 ### 1. Live call between two phones (most important)
-**Owner:** Dhruv · **Uses:** LiveKit Cloud
+**Owner:** Dhruv · **Uses:** LiveKit Cloud · **Files:** `app/calls.py`, `web/src/call.ts`, `web/src/join.ts`
 
-- The caller starts a call and shares a link. The family member opens it in a browser with nothing to install.
-- Both hear each other. When a card is tapped, the clear voice plays into the call and the text appears on the other screen.
-- The caller's original voice stays audible. We add to it, we don't replace it.
-- Handle a refused microphone, a dropped connection and hanging up.
+Built and tested between two browsers on one computer: both people are heard, a tapped phrase is heard and shown on the other side, a third person is refused, and hanging up, rejoining, a refused microphone and a 22-second network cut are handled.
+
+**Still to do:** try it on real phones, including an iPhone. Check for echo on loudspeaker, delay, and whether guesses stay good while the other person is talking.
 
 **Done when** two real phones on different networks can hold a two-minute call and at least three tapped phrases are heard on the other side.
 

@@ -4,6 +4,7 @@ import wave
 
 import pytest
 from fastapi.testclient import TestClient
+from livekit import api
 
 from app import main, sarvam
 
@@ -73,6 +74,23 @@ def test_guess_still_works_when_sarvam_is_down(client, monkeypatch):
 def test_bad_audio_gets_a_clear_error(client, sent):
     r = client.post("/api/learn", json={"lang": "hi-IN", "audio": sent})
     assert r.status_code == 400 and r.json()["error"]
+
+
+def test_call_pass_only_opens_its_own_room(client, monkeypatch):
+    monkeypatch.setenv("LIVEKIT_URL", "ws://x"), monkeypatch.setenv("LIVEKIT_API_KEY", "key")
+    monkeypatch.setenv("LIVEKIT_API_SECRET", "s" * 32)
+    first = client.post("/api/call", json={}).json()
+    second = client.post("/api/call", json={"room": first["room"]}).json()
+    assert second["room"] == first["room"] != client.post("/api/call", json={}).json()["room"]
+    grants = api.TokenVerifier("key", "s" * 32).verify(second["token"])
+    assert grants.video.room == first["room"] and not grants.video.room_admin
+    assert grants.room_config.max_participants == 2
+    assert client.post("/api/call", json={"room": "guess"}).status_code == 422
+
+
+def test_without_livekit_keys_calls_say_so(client, monkeypatch):
+    monkeypatch.delenv("LIVEKIT_API_SECRET", raising=False)
+    assert client.post("/api/call", json={}).status_code == 503
 
 
 def test_requests_are_limited(client):

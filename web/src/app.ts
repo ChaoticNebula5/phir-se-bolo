@@ -1,3 +1,5 @@
+import type { Call } from './call';
+
 interface Phrase { id: string; at: number; lang: string; text: string; takes: string[]; heard: string[] }
 interface Example { take: string; heard: string }
 interface Guess extends Example { sure: boolean; guesses: { index: number; chance: number }[] }
@@ -32,7 +34,8 @@ langMenu.value = localStorage.lang || 'hi-IN';
 const inLanguage = () => phrases.filter((p) => p.lang === langMenu.value);
 
 // ---- Recording: 16 kHz mono ----
-let mic: { ctx: AudioContext; tap: AudioWorkletNode } | undefined;
+let mic: { ctx: AudioContext; tap: AudioWorkletNode; stream: MediaStream } | undefined;
+let call: Call | undefined;
 async function openMic() {
   if (mic) return mic;
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
@@ -42,7 +45,7 @@ async function openMic() {
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
   const tap = new AudioWorkletNode(ctx, 'tap');
   ctx.createMediaStreamSource(stream).connect(tap);
-  mic = { ctx, tap };
+  mic = { ctx, tap, stream };
   return mic;
 }
 async function to16k(pcm: Float32Array<ArrayBuffer>, rate: number) {
@@ -76,6 +79,7 @@ function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (aud
       const { ctx, tap } = await openMic();
       await ctx.resume();
       if (!held) { status.textContent = 'Microphone is ready. Hold the button and speak.'; return; }
+      call?.quiet(true);
       chunks = [];
       tap.port.onmessage = (e) => chunks?.push(e.data);
       button.classList.add('on');
@@ -87,6 +91,7 @@ function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (aud
     held = false; clearTimeout(timer);
     if (!chunks) return;
     const got = chunks; chunks = null;
+    call?.quiet(false);
     button.classList.remove('on');
     const raw = new Float32Array(got.reduce((n, c) => n + c.length, 0));
     let at = 0; for (const c of got) { raw.set(c, at); at += c.length; }
@@ -113,7 +118,9 @@ const voices = new Map<string, string>();
 async function speak({ text, lang }: Phrase) {
   const key = lang + text;
   if (!voices.has(key)) voices.set(key, (await post<{ audio: string }>('/api/say', { text, lang })).audio);
-  await new Audio(`data:audio/wav;base64,${voices.get(key)}`).play();
+  const sound = `data:audio/wav;base64,${voices.get(key)}`;
+  if (call && mic) await call.say({ text, lang }, await (await fetch(sound)).arrayBuffer(), mic.ctx);
+  else await new Audio(sound).play();
 }
 
 // ---- Learning: keep the last 8 examples of each phrase ----
@@ -183,6 +190,34 @@ holdToRecord($('mic'), status, async (audio) => {
   }
 });
 
+// ---- Call: the family opens a link, and tapped phrases play into the call ----
+const callStatus = $('call-status'), startButton = $<HTMLButtonElement>('call');
+const callLink = () => `${location.origin}/join.html#${call?.code}`;
+startButton.onclick = async () => {
+  startButton.disabled = true;
+  callStatus.textContent = 'Starting...';
+  try {
+    const { stream } = await openMic().catch(() => { throw new Error('Please allow the microphone, then try again.'); });
+    const { startCall } = await import('./call');
+    call = await startCall({
+      mic: stream.getAudioTracks()[0],
+      onStatus: (t) => { callStatus.textContent = t; },
+      onEnd: (why) => { call = undefined; callStatus.textContent = why; $('in-call').hidden = true; startButton.hidden = false; },
+    });
+    $<HTMLInputElement>('link').value = callLink();
+    startButton.hidden = true; $('in-call').hidden = false;
+  } catch (e) { callStatus.textContent = (e as Error).message; }
+  startButton.disabled = false;
+};
+$('share').onclick = async () => {
+  const url = callLink();
+  try {
+    if (navigator.share) await navigator.share({ title: 'Join my call', url });
+    else { await navigator.clipboard.writeText(url); $('share').textContent = 'Link copied'; setTimeout(() => { $('share').textContent = 'Send link'; }, 2000); }
+  } catch (e) { if ((e as Error).name !== 'AbortError') $<HTMLInputElement>('link').select(); }
+};
+$('hang-up').onclick = () => call?.hangUp();
+
 // ---- Teach ----
 function drawList() {
   $('list').replaceChildren(...inLanguage().map((p) => {
@@ -221,4 +256,3 @@ for (const tab of ['talk', 'teach']) $(`tab-${tab}`).onclick = () => {
 };
 drawList();
 
-export {};

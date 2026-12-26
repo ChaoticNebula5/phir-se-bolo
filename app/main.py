@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 from sarvamai.core.api_error import ApiError
 
-from . import match, sarvam
+from . import calls, match, sarvam
 
 log = logging.getLogger("uvicorn.error")
 MAX_BODY = 6_000_000
@@ -50,6 +50,10 @@ class Attempt(Recording):
 class Speech(BaseModel):
     lang: Lang
     text: Text
+
+
+class Call(BaseModel):
+    room: Annotated[str, StringConstraints(pattern=calls.ROOM)] | None = None  # none starts a new call
 
 
 app = FastAPI(title="Phir Se Bolo", docs_url=None, redoc_url=None, openapi_url=None)
@@ -132,6 +136,15 @@ async def guess(a: Attempt):
 @app.post("/api/say")
 async def say(s: Speech):
     return {"audio": await sarvam.say(s.text, s.lang)}
+
+
+@app.post("/api/call")
+def call(c: Call):
+    """A pass to start or join a call."""
+    try:
+        return calls.join(c.room)
+    except calls.NotSetUp:
+        return JSONResponse({"error": "Calls aren't set up on this server yet."}, 503)
 
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent.parent / "web" / "static", html=True))
