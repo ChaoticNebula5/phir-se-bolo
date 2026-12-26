@@ -139,7 +139,7 @@ docker run --rm --network host livekit/livekit-server --dev --bind 127.0.0.1 --n
 
 Then open the call link in a second browser window. To call between phones, the app must be on an HTTPS address, or browsers block the microphone.
 
-Tests: `uv run python -m pytest`
+Tests: `uv run python -m pytest`. A full run in real browsers is in `tests/browser`, see [PLAN.md](PLAN.md#checking-your-work).
 
 ## Privacy
 

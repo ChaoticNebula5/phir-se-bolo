@@ -1,0 +1,35 @@
+"""Makes the computer-voice recordings the browser test speaks into its fake microphone (tmp/browser-*.wav).
+
+Run: uv run --env-file .env python -m tests.browser.voices
+"""
+
+import asyncio
+import io
+import wave
+
+from scripts.simulate import PHRASES, TMP, record
+
+SAY = [0, 1, 3]  # when are you coming, I want tea, give water
+QUIET = 12  # seconds before the phrase in the call recording, while the test connects both sides
+
+
+def wav(name: str, frames: bytes, before: float = 0.5, after: float = 5) -> None:
+    with wave.open(str(TMP / name), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
+        w.writeframes(bytes(int(before * 16000) * 2) + frames + bytes(int(after * 16000) * 2))
+
+
+async def main() -> None:
+    TMP.mkdir(exist_ok=True)
+    for i in SAY:
+        for t in range(3):
+            with wave.open(io.BytesIO(await record("hi-IN", PHRASES[i], "worn consonants", i, t))) as w:
+                frames = w.readframes(w.getnframes())
+            if t < 2:
+                wav(f"browser-{i}-{t}.wav", frames)
+            elif i == 0:
+                wav("browser-call.wav", frames, before=QUIET, after=60)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
