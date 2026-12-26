@@ -71,6 +71,21 @@ async def guess(heard: str, phrases: list[tuple[str, list[str]]]) -> tuple[list[
     return [probabilities.get(f"p{i}", 0.0) for i in range(len(phrases))], out.answers["known"].noul
 
 
+async def translate(text: str, lang: str, to: str) -> str:
+    """Write it in another Indian language, the way people talk. Fixes Hindi typed in English letters too."""
+    client = _client()
+    if lang != "en-IN" and text.isascii():  # "chai chahiye" -> "चाय चाहिए"
+        typed = await client.text.transliterate(input=text, source_language_code="en-IN", target_language_code=lang)
+        text = typed.transliterated_text
+    if to != lang:
+        out = await client.text.translate(
+            input=text, source_language_code=lang, target_language_code=to, model="mayura:v1",
+            mode="classic-colloquial", **({} if to == "en-IN" else {"output_script": "fully-native"}),
+        )  # sarvam-translate:v1 turned "give water" into "two of water" here
+        text = out.translated_text
+    return text
+
+
 async def say(text: str, lang: str, **options) -> str:
     """Bulbul: say it clearly. Returns base64 WAV."""
     out = await _client().text_to_speech.convert(

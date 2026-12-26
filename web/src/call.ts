@@ -1,9 +1,10 @@
 // A two-person LiveKit call. Used by the person calling (app.ts) and the family (join.ts).
 import { Room, RoomEvent, Track, DisconnectReason } from 'livekit-client';
+import { post } from './shared';
 
 const ALONE_LIMIT = 10 * 60_000; // a forgotten tab shouldn't use up the free minutes
 
-export interface Phrase { text: string; lang: string }
+export interface Phrase { text: string; lang: string; pic?: string } // pic: the name of one of our drawings
 interface Options {
   code?: string; // leave out to start a new call
   mic: MediaStreamTrack;
@@ -16,13 +17,12 @@ interface Options {
 export type Call = Awaited<ReturnType<typeof startCall>>;
 
 export async function startCall({ code, mic, onStatus, onPhrase, onAsk, onMeant, onEnd }: Options) {
-  const r = await fetch('/api/call', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: code ?? null }) });
-  const pass = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(pass.error ?? 'The call could not start. Please try again.');
+  const pass = await post<{ url: string; token: string; room: string }>('/api/call', { room: code ?? null });
 
   const room = new Room();
   const voice = mic.clone(); // so the call can be muted without stopping the recorder
-  const speakers = new Set<HTMLMediaElement>();
+  const speakers = new Set<HTMLMediaElement>(), clearSpeakers = new Set<HTMLMediaElement>();
+  let clearMuted = false;
   let met = false, ended = false, clock = 0, alone = 0, since = 0, clear: { ctx: AudioContext; out: MediaStreamAudioDestinationNode } | undefined;
   let playing: AudioBufferSourceNode | undefined;
 
@@ -56,23 +56,24 @@ export async function startCall({ code, mic, onStatus, onPhrase, onAsk, onMeant,
   }
 
   room
-    .on(RoomEvent.TrackSubscribed, (track) => {
+    .on(RoomEvent.TrackSubscribed, (track, { source }) => {
       if (track.kind !== Track.Kind.Audio) return;
       const s = track.attach();
+      if (source === Track.Source.ScreenShareAudio) { clearSpeakers.add(s); s.muted = clearMuted; }
       speakers.add(s); document.body.append(s);
     })
-    .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((s) => { speakers.delete(s); s.remove(); }))
+    .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((s) => { speakers.delete(s); clearSpeakers.delete(s); s.remove(); }))
     .on(RoomEvent.ParticipantConnected, refresh)
     .on(RoomEvent.ParticipantDisconnected, () => { onAsk?.(null); refresh(); })
     .on(RoomEvent.Reconnecting, () => { clearInterval(clock); onStatus('Connection lost. Reconnecting...'); })
     .on(RoomEvent.Reconnected, refresh)
     .on(RoomEvent.DataReceived, (data, _from, _kind, topic) => {
       try {
-        const { text, lang } = JSON.parse(new TextDecoder().decode(data));
+        const { text, lang, pic } = JSON.parse(new TextDecoder().decode(data));
         const said = typeof text === 'string' ? text.trim().slice(0, 200) : '';
         if (topic === 'ask') onAsk?.(typeof lang === 'string' ? lang : null);
         else if (topic === 'meant' && said) onMeant?.(said);
-        else if (topic === 'phrase' && said && typeof lang === 'string') onPhrase?.({ text: said, lang });
+        else if (topic === 'phrase' && said && typeof lang === 'string') onPhrase?.({ text: said, lang, pic: typeof pic === 'string' ? pic : undefined });
       } catch { /* not a message we know, ignore it */ }
     })
     .on(RoomEvent.Disconnected, (reason) => finish(reason === DisconnectReason.CLIENT_INITIATED ? 'Call ended.' : 'The call was cut off. Please start it again.'));
@@ -92,7 +93,7 @@ export async function startCall({ code, mic, onStatus, onPhrase, onAsk, onMeant,
   refresh();
 
   return {
-    code: pass.room as string,
+    code: pass.room,
     hangUp: () => finish('Call ended.'),
     hasCompany: () => room.remoteParticipants.size > 0,
     /** Ask the family what was meant. No language means never mind. */
@@ -100,19 +101,22 @@ export async function startCall({ code, mic, onStatus, onPhrase, onAsk, onMeant,
     meant: (text: string) => send('meant', { text }),
     /** Turn the other person down, so they aren't recorded while someone holds the button. */
     quiet(on: boolean) { speakers.forEach((s) => { s.volume = on ? 0.1 : 1; }); },
-    /** Play a clear voice here and into the call, and show the words on the other screen. */
-    async say(phrase: Phrase, wav: ArrayBuffer, ctx: AudioContext) {
-      if (!clear) {
+    /** For family who hear it in their own language instead. */
+    muteClear(on: boolean) { clearMuted = on; clearSpeakers.forEach((s) => { s.muted = on; }); },
+    /** Play a clear voice here. Unless it's just for them, also play it into the call and show the words on the other screen. */
+    async say(phrase: Phrase, wav: ArrayBuffer, ctx: AudioContext, justForThem = false) {
+      if (!clear && !justForThem) {
         clear = { ctx, out: ctx.createMediaStreamDestination() };
         await room.localParticipant.publishTrack(clear.out.stream.getAudioTracks()[0], { source: Track.Source.ScreenShareAudio, name: 'clear-voice', dtx: false });
       }
       const sound = await ctx.decodeAudioData(wav);
       await ctx.resume();
-      await send('phrase', phrase);
+      if (!justForThem) await send('phrase', phrase);
       playing?.stop();
       const src = playing = ctx.createBufferSource();
       src.buffer = sound;
-      src.connect(clear.out); src.connect(ctx.destination);
+      if (!justForThem) src.connect(clear!.out);
+      src.connect(ctx.destination);
       voice.enabled = false; // or their microphone would pick it up and the family would hear it twice
       src.onended = () => { if (playing === src) { playing = undefined; voice.enabled = true; } };
       src.start();

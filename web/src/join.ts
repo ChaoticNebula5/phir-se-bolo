@@ -1,19 +1,25 @@
 // The family's page: open the link, tap Join, talk. Nothing to install.
-import { startCall, type Call } from './call';
+import { startCall, type Call, type Phrase } from './call';
+import { $, el, languageOptions, picture, post, translate } from './shared';
 
-const $ = (id: string) => document.getElementById(id)!;
-const join = $('join') as HTMLButtonElement, leave = $('leave'), status = $('status'), said = $('said');
-const asked = $('asked') as HTMLFormElement, answer = $('answer') as HTMLInputElement;
+const join = $<HTMLButtonElement>('join'), leave = $('leave'), status = $('status'), said = $('said');
+const asked = $<HTMLFormElement>('asked'), answer = $<HTMLInputElement>('answer'), hearIn = $<HTMLSelectElement>('hear-in');
 const code = location.hash.slice(1);
-let call: Call | undefined;
+let call: Call | undefined, speaker: AudioContext | undefined, latest = 0, theirLang = '';
+
+hearIn.append(...languageOptions());
+hearIn.value = localStorage.hearIn ?? '';
+hearIn.onchange = () => { localStorage.hearIn = hearIn.value; call?.muteClear(!!hearIn.value); };
 
 if (!/^[\w-]{16}$/.test(code)) {
-  join.hidden = true;
+  join.hidden = $('hear').hidden = true;
   status.textContent = 'This link is incomplete. Ask them to send it again.';
 }
 join.onclick = async () => {
   join.disabled = true;
   status.textContent = 'Connecting...';
+  speaker ??= new AudioContext(); // phones only allow sound that starts from a tap
+  void speaker.resume();
   let mic: MediaStream | undefined;
   try {
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
@@ -32,32 +38,66 @@ join.onclick = async () => {
   };
   try {
     call = await startCall({
-      code, mic: mic.getAudioTracks()[0], onEnd: done,
+      code, mic: mic.getAudioTracks()[0], onEnd: done, onPhrase: hear,
       onStatus: (t) => { status.textContent = t; },
       onAsk: (lang) => {
         asked.hidden = !lang;
         if (!lang) return;
+        theirLang = lang;
         answer.value = '';
-        answer.lang = lang;
-        answer.placeholder = `Type it in ${new Intl.DisplayNames('en', { type: 'language' }).of(lang.split('-')[0])}`;
-      },
-      onPhrase: ({ text, lang }) => {
-        asked.hidden = true;
-        const p = document.createElement('p');
-        p.textContent = text; p.lang = lang;
-        said.prepend(p);
-        while (said.children.length > 5) said.lastChild?.remove();
-        $('hint').hidden = true;
+        answer.lang = hearIn.value || lang;
+        answer.placeholder = `Type it in ${new Intl.DisplayNames('en', { type: 'language' }).of(answer.lang.split('-')[0])}`;
+        asked.scrollIntoView({ block: 'center' });
       },
     });
+    call.muteClear(!!hearIn.value);
     join.hidden = true; leave.hidden = false;
   } catch (e) { done((e as Error).message); }
 };
+
+/** Show the phrase, and when they chose another language, translate it and say it in that one. */
+async function hear({ text, lang, pic }: Phrase) {
+  const turn = ++latest, to = hearIn.value;
+  const other = !!to && to !== lang;
+  call?.muteClear(other);
+  asked.hidden = $('hint').hidden = true;
+  const words = el('span', { textContent: text, lang });
+  const card = el('div', {});
+  if (pic) card.append(picture(pic));
+  card.append(words);
+  said.prepend(card);
+  while (said.children.length > 4) said.lastChild?.remove();
+  if (!other) return;
+  try {
+    const translated = await translate(text, lang, to);
+    words.textContent = translated; words.lang = to;
+    card.append(el('small', { textContent: text, lang }));
+    await say(translated, to, turn);
+  } catch { await say(text, lang, turn).catch(() => { status.textContent = "The clear voice didn't play. Read the words above."; }); }
+}
+const voices = new Map<string, Promise<AudioBuffer>>();
+let playing: AudioBufferSourceNode | undefined;
+async function say(text: string, lang: string, turn: number) {
+  const key = lang + text;
+  if (!voices.has(key)) voices.set(key, (async () => {
+    const { audio } = await post<{ audio: string }>('/api/say', { text, lang });
+    return speaker!.decodeAudioData(await (await fetch(`data:audio/wav;base64,${audio}`)).arrayBuffer());
+  })());
+  const sound = await voices.get(key)!.catch((e) => { voices.delete(key); throw e; });
+  if (turn !== latest || !call) return; // they've said something newer, or hung up
+  playing?.stop();
+  playing = speaker!.createBufferSource();
+  playing.buffer = sound;
+  playing.connect(speaker!.destination);
+  playing.start();
+}
+
 asked.onsubmit = async (e) => {
   e.preventDefault();
-  if (!answer.value.trim()) return;
-  await call?.meant(answer.value);
+  const text = answer.value.trim();
+  if (!text) return;
   asked.hidden = true;
+  await call?.meant(await translate(text, answer.lang, theirLang).catch(() => text));
 };
 $('dont-know').onclick = () => { asked.hidden = true; };
 leave.onclick = () => call?.hangUp();

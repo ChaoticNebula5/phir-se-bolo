@@ -8,6 +8,8 @@
 2. Under **Talk**, tap **Call family** and open the link on another phone. Use earphones if both are in the same room.
 3. Hold the button, say a phrase and tap the right guess.
 
+[Watch it on a real call](https://youtu.be/pBIEQ_2zvHU) (29 seconds, filmed before the new design).
+
 Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 
 ## How it works
@@ -19,7 +21,13 @@ Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 
 **On a call:** tap **Call family** and send the link. The other person opens it in a browser, with nothing to install, and both talk normally. When a card is tapped, the clear voice plays into the call and the words appear on the other screen. The person's own voice is still heard; their microphone only pauses while the clear voice plays, so it isn't heard twice.
 
-**When every guess is wrong:** tap **None of these**. The family's screen asks "What did they mean?". They work it out by talking, type it, and the person confirms with **Yes**. The app saves the phrase with the recording just made, so it can guess it next time.
+**In another language:** the family can choose to hear the clear voice in any of the 11 languages. The phrase is translated, spoken in that language, and shown with the original words underneath. If translation fails, they hear the original.
+
+**When every guess is wrong:** tap **None of these**. The family's screen asks "What did they mean?". They work it out by talking, type it, and the person confirms with **Yes**. The app saves the phrase with the recording just made, so it can guess it next time. Without a call, it can be typed on the same screen.
+
+**Without speaking:** every phrase is a picture card that can be tapped to say it. The small speaker button beside each guess plays it to the person first, without sending it to the call. A card can use one of our drawings or the family's own photo.
+
+Typing Hindi in English letters works too: "chashma de do" is saved as "चश्मा दे दो".
 
 ## The pipeline
 
@@ -47,7 +55,8 @@ If Sarvam's speech recognition can't be reached, the sound match works alone. If
 |---|---|
 | Saaras v4 | Writes down what the speech sounds like |
 | Prism | Gives each saved phrase a probability, and says whether it was a known phrase at all |
-| Bulbul v4 Flash | Says the chosen phrase clearly |
+| Bulbul v4 Flash | Says the chosen phrase clearly, in 11 languages |
+| Mayura | Translates phrases for the family. The transliteration API next to it turns English letters into Indian scripts |
 
 Calls use [LiveKit](https://livekit.com): [`web/src/call.ts`](web/src/call.ts) in the browser, and [`app/calls.py`](app/calls.py) to hand out short-lived passes. Each call has a random code and room for two people.
 
@@ -105,7 +114,7 @@ Tests: `uv run python -m pytest`
 
 ## Privacy
 
-What the app learns (sound fingerprints and text, not the audio) is saved only in the browser on that device. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam. During a call, live audio, the tapped phrases and what the family types pass through LiveKit. This app does not record calls or send LiveKit any names.
+What the app learns (sound fingerprints and text, not the audio) is saved only in the browser on that device. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam. Photos never leave the device. During a call, live audio, the tapped phrases and what the family types pass through LiveKit. This app does not record calls or send LiveKit any names.
 
 ## Status
 
@@ -114,8 +123,11 @@ What the app learns (sound fingerprints and text, not the audio) is saved only i
 - [x] Family can teach a missed phrase during the call (tested between two browsers with simulated speech)
 - [x] Live call between a laptop and a phone on different networks
 - [x] Public link
+- [x] Family can hear phrases in another language (tested Hindi to Tamil between two browsers; translations not checked by native speakers yet)
 - [ ] Live call between two phones, including an iPhone
 - [ ] Test with people who have unclear speech, with their consent
-- [ ] Starter phrases in every language (the voice and language menu covers 11, but guessing has only been tested in Hindi)
+- [ ] Native speakers check the starter phrases outside Hindi and English. They are drafts
+
+The typeface is [Anek](https://github.com/EkType/Anek) (SIL Open Font License). The drawings were made for this app.
 
 This is a communication aid, not a medical device.

@@ -1,6 +1,7 @@
 import base64
 import io
 import wave
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -136,3 +137,39 @@ def test_requests_are_limited(client):
     codes = [client.post("/api/say", json={}).status_code for _ in range(main.CALLS_PER_MINUTE + 1)]
     assert codes[-2:] == [422, 429]
     assert client.post("/api/say", content=b"x" * (main.MAX_BODY + 1)).status_code == 413
+
+
+@pytest.fixture
+def translator(monkeypatch):
+    """Records what would be sent to Sarvam."""
+    sent = []
+
+    class Text:
+        async def transliterate(self, **options):
+            sent.append(("letters", options["input"], options["target_language_code"]))
+            return SimpleNamespace(transliterated_text="चाय चाहिए")
+
+        async def translate(self, **options):
+            sent.append(("language", options["input"], options["target_language_code"]))
+            return SimpleNamespace(translated_text="டீ வேணும்")
+
+    monkeypatch.setattr(sarvam, "_client", lambda: SimpleNamespace(text=Text()))
+    return sent
+
+
+def test_translate_for_the_family(client, translator):
+    r = client.post("/api/translate", json={"text": "चाय चाहिए", "lang": "hi-IN", "to": "ta-IN"})
+    assert r.json() == {"text": "டீ வேணும்"}
+    assert translator == [("language", "चाय चाहिए", "ta-IN")]
+
+
+def test_hindi_typed_in_english_letters_is_fixed_first(client, translator):
+    r = client.post("/api/translate", json={"text": "chai chahiye", "lang": "hi-IN", "to": "hi-IN"})
+    assert r.json() == {"text": "चाय चाहिए"}
+    client.post("/api/translate", json={"text": "chai chahiye", "lang": "hi-IN", "to": "ta-IN"})
+    assert translator[1:] == [("letters", "chai chahiye", "hi-IN"), ("language", "चाय चाहिए", "ta-IN")]
+
+
+def test_translate_refuses_an_unknown_language(client, translator):
+    assert client.post("/api/translate", json={"text": "chai", "lang": "hi-IN", "to": "xx"}).status_code == 422
+    assert not translator

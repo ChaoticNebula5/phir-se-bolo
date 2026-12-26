@@ -57,6 +57,10 @@ class Speech(BaseModel):
     text: Text
 
 
+class Words(Speech):
+    to: Lang
+
+
 class Call(BaseModel):
     room: Annotated[str, StringConstraints(pattern=calls.ROOM)] | None = None  # none starts a new call
 
@@ -154,6 +158,12 @@ async def guess(a: Attempt):
 @app.post("/api/say")
 async def say(s: Speech):
     return {"audio": await sarvam.say(s.text, s.lang)}
+
+
+@app.post("/api/translate")
+async def translate(w: Words):
+    """For family who speak another language, or who type in English letters."""
+    return {"text": (await sarvam.translate(w.text, w.lang, w.to)).strip()[:200] or w.text}
 
 
 @app.post("/api/call")
