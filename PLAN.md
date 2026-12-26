@@ -14,7 +14,7 @@ It only guesses phrases it has been taught. It does not try to understand any ne
 
 - Teach phrases, guess, speak the chosen one, learn from the tap, undo a wrong tap
 - Say "I'm not sure" when it doesn't sound like a taught phrase
-- Call family with a link. **Tested between two browsers on one computer, not on phones yet**
+- Call family with a link. **Works between a laptop and a phone on different networks. Not tried between two phones yet**
 - Tested with simulated Hindi speech, plus a first try with a team member's own clear voice. Not tested with anyone who has unclear speech
 
 | File | Job |

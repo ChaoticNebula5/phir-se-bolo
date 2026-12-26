@@ -103,8 +103,8 @@ What the app learns (sound fingerprints and text, not the audio) is saved only i
 
 - [x] Teach phrases, guess, speak, learn from taps
 - [x] Say "I'm not sure" when nothing fits
-- [x] Live call between two browsers on one computer
-- [ ] Live call between two phones on different networks
+- [x] Live call between a laptop and a phone on different networks
+- [ ] Live call between two phones, including an iPhone
 - [ ] Test with people who have unclear speech, with their consent
 - [ ] Starter phrases in every language (the voice and language menu covers 11, but guessing has only been tested in Hindi)
 
