@@ -85,7 +85,7 @@ LiveKit Cloud saved our two-person limit but still let a third person in, so `ap
 `doubt()` in `app/match.py` joins two signs that nothing fits: the best phrase isn't clearly closer in sound than the others, and Prism says it isn't a known phrase. Above 0.5 the app says it isn't sure, above the guesses. We first hid the guesses behind a button, but in a try with a real voice the right phrase was often among them. Results are in the README. The cut-off was set on simulated speech, so check it again during task 6.
 
 ### 3. Public link
-**Owner:** Dhruv · **Host:** Vercel's free plan, in Mumbai · **Setup:** `vercel.json`
+**Owner:** Dhruv · **Host:** Vercel's free plan, in Mumbai · **Setup:** `vercel.json` · **Live:** https://phir-se-bolo.vercel.app
 
 Every push to `main` goes live, so keep `main` working. The four keys in `.env.example` are set in Vercel's project settings. If the free limits run out, Vercel pauses the site.
 

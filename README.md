@@ -2,6 +2,12 @@
 
 **Voice calls for people with unclear speech.** After a stroke, many people know exactly what they want to say, but the words come out slurred. Families keep asking "phir se bolo" (say it again). This app learns how one person says their everyday phrases, then helps their family understand them.
 
+**Try it: https://phir-se-bolo.vercel.app**
+
+1. Under **Teach**, record two or more phrases, twice each.
+2. Under **Talk**, tap **Call family** and open the link on another phone. Use earphones if both are in the same room.
+3. Hold the button, say a phrase and tap the right guess.
+
 Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 
 ## How it works
@@ -107,6 +113,7 @@ What the app learns (sound fingerprints and text, not the audio) is saved only i
 - [x] Say "I'm not sure" when nothing fits
 - [x] Family can teach a missed phrase during the call (tested between two browsers with simulated speech)
 - [x] Live call between a laptop and a phone on different networks
+- [x] Public link
 - [ ] Live call between two phones, including an iPhone
 - [ ] Test with people who have unclear speech, with their consent
 - [ ] Starter phrases in every language (the voice and language menu covers 11, but guessing has only been tested in Hindi)
