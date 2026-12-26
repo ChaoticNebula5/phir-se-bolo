@@ -72,7 +72,9 @@ Tasks 4, 5 and 6 can be done in parallel now. Task 1 is in progress. Task 3 need
 ### 1. Live call between two phones (most important)
 **Owner:** Dhruv · **Uses:** LiveKit Cloud · **Files:** `app/calls.py`, `web/src/call.ts`, `web/src/join.ts`
 
-Built and tested between two browsers on one computer: both people are heard, a tapped phrase is heard and shown on the other side, a third person is refused, and hanging up, rejoining, a refused microphone and a 22-second network cut are handled.
+Built and tested through LiveKit Cloud between two browsers on one computer: both people are heard, a tapped phrase is heard and shown on the other side, a third person is refused, and hanging up, rejoining, a refused microphone and a 22-second network cut are handled.
+
+LiveKit Cloud saved our two-person limit but still let a third person in, so `app/calls.py` checks who is on the call before giving out a pass. Keep that check.
 
 **Still to do:** try it on real phones, including an iPhone. Check for echo on loudspeaker, delay, and whether guesses stay good while the other person is talking.
 

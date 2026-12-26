@@ -13,11 +13,34 @@ class NotSetUp(RuntimeError):
     """The LiveKit keys are missing."""
 
 
-def join(room: str | None) -> dict[str, str]:
+class CantJoin(RuntimeError):
+    """The message is safe to show to the user."""
+
+
+async def _present(url: str, key: str, secret: str, room: str) -> int:
+    """How many people are on this call right now."""
+    async with api.LiveKitAPI(url, key, secret) as livekit:
+        try:
+            people = await livekit.room.list_participants(api.ListParticipantsRequest(room=room))
+        except api.TwirpError as e:
+            if e.code == api.TwirpErrorCode.NOT_FOUND:
+                return 0
+            raise
+    return len(people.participants)
+
+
+async def join(room: str | None) -> dict[str, str]:
     """A pass for one person. Without a room, starts a new one with a code nobody can guess."""
     url, key, secret = (os.environ.get(f"LIVEKIT_{k}") for k in ("URL", "API_KEY", "API_SECRET"))
     if not (url and key and secret):
         raise NotSetUp
+    if room:
+        # LiveKit Cloud let a third person in despite max_participants, so check it here too.
+        present = await _present(url, key, secret, room)
+        if present == 0:
+            raise CantJoin("This call isn't open right now. Ask them to call again and send a new link.")
+        if present >= 2:
+            raise CantJoin("Two people are already on this call. If you just left it, wait a few seconds and try again.")
     room = room or secrets.token_urlsafe(12)
     token = (
         api.AccessToken(key, secret)

@@ -139,12 +139,17 @@ async def say(s: Speech):
 
 
 @app.post("/api/call")
-def call(c: Call):
+async def call(c: Call):
     """A pass to start or join a call."""
     try:
-        return calls.join(c.room)
+        return await calls.join(c.room)
     except calls.NotSetUp:
         return JSONResponse({"error": "Calls aren't set up on this server yet."}, 503)
+    except calls.CantJoin as e:
+        return JSONResponse({"error": str(e)}, 409)
+    except Exception as e:
+        log.error("LiveKit unavailable: %s", type(e).__name__)
+        return JSONResponse({"error": "The call could not start. Please try again."}, 502)
 
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent.parent / "web" / "static", html=True))

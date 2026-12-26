@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from livekit import api
 
-from app import main, sarvam
+from app import calls, main, sarvam
 
 from .test_match import A, B, word
 
@@ -76,16 +76,35 @@ def test_bad_audio_gets_a_clear_error(client, sent):
     assert r.status_code == 400 and r.json()["error"]
 
 
-def test_call_pass_only_opens_its_own_room(client, monkeypatch):
+@pytest.fixture
+def livekit(monkeypatch):
+    """Pretend LiveKit: set how many people are on the call."""
     monkeypatch.setenv("LIVEKIT_URL", "ws://x"), monkeypatch.setenv("LIVEKIT_API_KEY", "key")
     monkeypatch.setenv("LIVEKIT_API_SECRET", "s" * 32)
+    people = {"now": 1}
+
+    async def present(*_):
+        return people["now"]
+
+    monkeypatch.setattr(calls, "_present", present)
+    return people
+
+
+def test_call_pass_only_opens_its_own_room(client, livekit):
     first = client.post("/api/call", json={}).json()
     second = client.post("/api/call", json={"room": first["room"]}).json()
     assert second["room"] == first["room"] != client.post("/api/call", json={}).json()["room"]
     grants = api.TokenVerifier("key", "s" * 32).verify(second["token"])
     assert grants.video.room == first["room"] and not grants.video.room_admin
-    assert grants.room_config.max_participants == 2
     assert client.post("/api/call", json={"room": "guess"}).status_code == 422
+
+
+@pytest.mark.parametrize("people, allowed", [(0, False), (1, True), (2, False), (3, False)])
+def test_only_one_person_can_join_an_open_call(client, livekit, people, allowed):
+    livekit["now"] = people
+    r = client.post("/api/call", json={"room": "a" * 16})
+    assert r.status_code == (200 if allowed else 409)
+    assert ("token" in r.json()) == allowed
 
 
 def test_without_livekit_keys_calls_say_so(client, monkeypatch):

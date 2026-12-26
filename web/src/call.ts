@@ -73,6 +73,7 @@ export async function startCall({ code, mic, onStatus, onPhrase, onEnd }: Option
 
   try {
     await room.connect(pass.url, pass.token);
+    if (room.remoteParticipants.size > 1) throw new Error('Third person');
     await room.startAudio();
     await room.localParticipant.publishTrack(voice, { source: Track.Source.Microphone });
   } catch (e) {
@@ -80,7 +81,7 @@ export async function startCall({ code, mic, onStatus, onPhrase, onEnd }: Option
     voice.stop();
     void room.disconnect();
     console.error(e);
-    throw new Error('Could not connect the call. Only two people can join, so check nobody else is on it, then try again.');
+    throw new Error('Could not connect the call. Please try again.');
   }
   refresh();
 
