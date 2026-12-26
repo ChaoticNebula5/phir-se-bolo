@@ -24,7 +24,7 @@ def client(monkeypatch):
         return "something odd"
 
     async def guess(heard, phrases):
-        return [1 / len(phrases)] * len(phrases)
+        return [1 / len(phrases)] * len(phrases), 0.9
 
     monkeypatch.setattr(sarvam, "hear", hear)
     monkeypatch.setattr(sarvam, "guess", guess)
@@ -44,6 +44,18 @@ def test_teach_then_guess(client):
     r = client.post("/api/guess", json={"lang": "hi-IN", "audio": audio(word(B, 0.8)), "phrases": teach(client)})
     assert r.status_code == 200
     assert r.json()["guesses"][0]["index"] == 1
+    assert r.json()["sure"] is True
+
+
+def test_something_never_taught_is_not_sure(client, monkeypatch):
+    async def guess(heard, phrases):
+        return [1 / len(phrases)] * len(phrases), 0.02
+
+    monkeypatch.setattr(sarvam, "guess", guess)
+    never_taught = audio(word([700, 1500, 250], 0.7))
+    r = client.post("/api/guess", json={"lang": "hi-IN", "audio": never_taught, "phrases": teach(client)})
+    assert r.json()["sure"] is False
+    assert len(r.json()["guesses"]) == 2  # still offered, if they ask to see them
 
 
 def test_guess_still_works_when_sarvam_is_down(client, monkeypatch):

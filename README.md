@@ -7,7 +7,7 @@ Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 ## How it works
 
 1. **Teach:** the family records each everyday phrase twice, the way the person says it.
-2. **Talk:** they hold the button and speak. The app shows its three best guesses.
+2. **Talk:** they hold the button and speak. The app shows its three best guesses, or says "I'm not sure" if it doesn't sound like anything it was taught.
 3. **Tap:** they tap the right one, and it is spoken in a clear voice.
 4. **Learn:** every tap saves another example of how they say it.
 
@@ -29,12 +29,14 @@ Two opinions are joined, because they fail in different ways:
 - **By sound** ([`app/match.py`](app/match.py)). Turns speech into MFCC features and compares them with dynamic time warping, so speaking slower doesn't matter. It needs no words, so it still works when speech recognition writes nonsense.
 - **By what Sarvam heard** ([`app/sarvam.py`](app/sarvam.py)). Saaras writes down what it hears, even if wrong. Prism compares that with what Saaras wrote for each phrase before.
 
+**When nothing fits.** Ranking phrases always produces a winner, even for something never taught. So the app also checks whether the best phrase sounds clearly closer than the others, and asks Prism whether it was one of the known phrases at all. If both together look doubtful, it says so and asks them to try again. They can still choose to see the guesses.
+
 If Sarvam's speech recognition can't be reached, the sound match works alone. If someone taps the wrong card, tapping another one or "None of these" takes the lesson back.
 
 | Sarvam product | Job |
 |---|---|
 | Saaras v4 | Writes down what the speech sounds like |
-| Prism | Gives each saved phrase a probability |
+| Prism | Gives each saved phrase a probability, and says whether it was a known phrase at all |
 | Bulbul v4 Flash | Says the chosen phrase clearly |
 
 ## First results (simulated speech only)
@@ -44,8 +46,18 @@ We have **not tested this with real people yet**. For now, Bulbul reads 12 Hindi
 | Simulated speech | Saaras alone, exact | Right phrase first | Right phrase in top 3 |
 |---|---|---|---|
 | Slurred | 12/12 | 12/12 | 12/12 |
-| Worn consonants | 0/12 | 11/12 | 12/12 |
+| Worn consonants | 0/12 | 11 or 12/12, varies by run | 12/12 |
 | Very worn consonants | 0/12 | 12/12 | 12/12 |
+
+To test "I'm not sure", each phrase is also said to an app that was never taught it:
+
+| Simulated speech | Never-taught phrases caught | Taught phrases wrongly refused |
+|---|---|---|
+| Slurred | 34/36 | 0/36 |
+| Worn consonants | 35/36 | 4/36 |
+| Very worn consonants | 31/36 | 6/36 |
+
+The cut-off was chosen using these same recordings, so expect worse on new voices.
 
 Real unclear speech varies far more than this. Run it yourself (needs ffmpeg and uses a few rupees of credit):
 
@@ -75,6 +87,7 @@ What the app learns (sound fingerprints and text, not the audio) is saved only i
 ## Status
 
 - [x] Teach phrases, guess, speak, learn from taps
+- [x] Say "I'm not sure" when nothing fits
 - [ ] Live call between two phones
 - [ ] Test with people who have unclear speech, with their consent
 - [ ] Starter phrases in every language (the voice and language menu covers 11, but guessing has only been tested in Hindi)

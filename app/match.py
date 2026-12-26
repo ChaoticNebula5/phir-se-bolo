@@ -119,13 +119,29 @@ def _dtw(spoken: np.ndarray, takes: list[np.ndarray]) -> np.ndarray:
     return total[np.arange(len(takes)), n, lengths] / (n + lengths)
 
 
-def score(spoken: np.ndarray, phrases: list[list[np.ndarray]], sharpness: float = 12) -> np.ndarray:
-    """Probability of each phrase, judged by its closest take."""
+def nearest(spoken: np.ndarray, phrases: list[list[np.ndarray]]) -> np.ndarray:
+    """Distance to each phrase, judged by its closest take."""
     d = distances(spoken, [take for takes in phrases for take in takes])
     ends = np.cumsum([len(takes) for takes in phrases])
-    best = np.array([part.min() for part in np.split(d, ends[:-1])])
-    weights = np.exp(-sharpness * (best - best.min()))
+    return np.array([part.min() for part in np.split(d, ends[:-1])])
+
+
+def score(near: np.ndarray, sharpness: float = 12) -> np.ndarray:
+    """Distances -> probability of each phrase. Only ranks them: it can't tell that none fits."""
+    weights = np.exp(-sharpness * (near - near.min()))
     return weights / weights.sum()
+
+
+def doubt(near: np.ndarray, known: float | None) -> float:
+    """0 to 1: how likely is it that they said something we were never taught? Above 0.5 means unsure.
+
+    A taught phrase is usually much closer than the others. If the best one is barely closer than the
+    others typically are (0.82 of their distance or more, measured on simulated speech), probably none fits.
+    `known` is Prism's chance that it is a taught phrase, or None if Sarvam is unavailable.
+    """
+    others = np.median(np.delete(near, near.argmin()))
+    by_sound = 1 / (1 + np.exp((0.82 - near.min() / max(others, 1e-6)) / 0.04))
+    return float(by_sound if known is None else (by_sound + 1 - known) / 2)
 
 
 def combine(sound: np.ndarray, words: np.ndarray | None) -> np.ndarray:

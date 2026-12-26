@@ -2,7 +2,8 @@
 
 Bulbul reads each phrase in three slightly different ways and ffmpeg slows and muffles them.
 In the "worn" levels Bulbul is also given text whose consonants are softened or dropped, a
-little differently each time. Two takes teach the app and the third is guessed.
+little differently each time. Two takes teach the app and the third is guessed. To see whether it
+notices phrases it was never taught, each phrase is also left out of the lessons and then said.
 
 Run: uv run --env-file .env python -m scripts.simulate
 """
@@ -56,21 +57,35 @@ def letters(s: str) -> str:
 
 async def main() -> None:
     TMP.mkdir(exist_ok=True)
+    n = len(PHRASES)
     for level in LEVELS:
         takes, heard = [], []
-        for i in range(len(PHRASES)):
+        for i in range(n):
             wavs = [await record(level, i, t) for t in range(3)]
             takes.append([match.unpack(match.pack(match.fingerprint(match.read_wav(w)))) for w in wavs])
             heard.append([await sarvam.hear(w, "hi-IN") for w in wavs])
-        first = top3 = 0
-        for i in range(len(PHRASES)):
-            by_sound = match.score(takes[i][2], [t[:2] for t in takes])
-            by_words = await sarvam.guess(heard[i][2], [(p, h[:2]) for p, h in zip(PHRASES, heard)])
-            order = np.argsort(-match.combine(by_sound, by_words))
-            first += order[0] == i
-            top3 += i in order[:3]
+
+        async def attempt(i: int, t: int, taught: list[int]) -> tuple[list[int], bool]:
+            """Say take t of phrase i to an app that learned the other two takes of `taught`."""
+            learned = [u for u in range(3) if u != t]
+            near = match.nearest(takes[i][t], [[takes[p][u] for u in learned] for p in taught])
+            words, known = await sarvam.guess(heard[i][t], [(PHRASES[p], [heard[p][u] for u in learned]) for p in taught])
+            order = np.argsort(-match.combine(match.score(near), words))
+            return [taught[k] for k in order], match.doubt(near, known) > 0.5
+
+        first = top3 = refused = caught = 0
+        for i in range(n):
+            for t in range(3):
+                order, unsure = await attempt(i, t, list(range(n)))
+                refused += unsure
+                if t == 2:
+                    first += order[0] == i
+                    top3 += i in order[:3]
+                _, unsure = await attempt(i, t, [p for p in range(n) if p != i])  # as if it was never taught
+                caught += unsure
         exact = sum(letters(h[2]) == letters(p) for h, p in zip(heard, PHRASES))
-        print(f"{level}, of {len(PHRASES)}: Saaras alone exact {exact}, right phrase first {first}, in top 3 {top3}")
+        print(f"{level}, of {n}: Saaras alone exact {exact}, right phrase first {first}, in top 3 {top3}")
+        print(f"  of {3 * n}: never-taught phrases refused {caught}, taught phrases wrongly refused {refused}", flush=True)
 
 
 if __name__ == "__main__":

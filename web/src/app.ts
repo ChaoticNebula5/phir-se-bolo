@@ -1,6 +1,6 @@
 interface Phrase { id: string; at: number; lang: string; text: string; takes: string[]; heard: string[] }
 interface Example { take: string; heard: string }
-interface Guess extends Example { guesses: { index: number; chance: number }[] }
+interface Guess extends Example { sure: boolean; guesses: { index: number; chance: number }[] }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]>) =>
@@ -135,7 +135,7 @@ const status = $('status'), cards = $('cards');
 let undo: (() => Promise<void>) | undefined; // takes back what the last tap taught
 function clearCards() {
   cards.replaceChildren();
-  $('ask').hidden = $('none').hidden = true;
+  $('ask').hidden = $('none').hidden = $('show').hidden = true;
   undo = undefined;
 }
 $('none').onclick = async () => {
@@ -153,8 +153,18 @@ holdToRecord($('mic'), status, async (audio) => {
   const result = await post<Guess>('/api/guess', {
     audio, lang: langMenu.value, phrases: known.map(({ text, takes, heard }) => ({ text, takes, heard })),
   });
-  status.textContent = '';
-  $('ask').hidden = $('none').hidden = false;
+  const show = () => {
+    status.textContent = '';
+    $('show').hidden = true;
+    $('ask').hidden = $('none').hidden = cards.hidden = false;
+  };
+  if (result.sure) show();
+  else {
+    status.textContent = "I'm not sure. This may be a phrase I haven't learned. Say it again, or teach it.";
+    cards.hidden = true;
+    $('show').hidden = false;
+    $('show').onclick = () => { show(); cards.querySelector('button')?.focus(); };
+  }
   for (const { index } of result.guesses) {
     const phrase = known[index];
     const card = el('button', { className: 'card', textContent: phrase.text });

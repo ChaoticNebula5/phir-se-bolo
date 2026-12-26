@@ -30,9 +30,18 @@ def test_distance_does_not_depend_on_the_other_takes():
 
 def test_score_adds_up_to_one_and_picks_the_right_phrase():
     a, b = match.fingerprint(word(A, 0.6)), match.fingerprint(word(B, 0.6))
-    s = match.score(match.fingerprint(word(B, 0.8)), [[a, a], [b]])
+    s = match.score(match.nearest(match.fingerprint(word(B, 0.8)), [[a, a], [b]]))
     assert s.sum() == pytest.approx(1)
     assert s.argmax() == 1
+
+
+def test_doubt_rises_when_nothing_stands_out_or_prism_disagrees():
+    clear, flat = np.array([1.5, 2.9, 3.0]), np.array([2.9, 3.0, 3.1])
+    assert match.doubt(clear, None) < 0.5 < match.doubt(flat, None)
+    assert match.doubt(clear, 0.95) < match.doubt(clear, 0.05)
+    assert match.doubt(flat, 0.95) < match.doubt(flat, 0.05)
+    assert match.doubt(np.array([2.3, 3.2]), None) < 0.5  # works with only two phrases taught
+    assert 0 <= match.doubt(np.zeros(2), None) <= 1
 
 
 def test_fingerprint_survives_being_saved():

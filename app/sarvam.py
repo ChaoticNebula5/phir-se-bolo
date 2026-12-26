@@ -33,29 +33,42 @@ async def hear(wav: bytes, lang: str) -> str:
     return out.transcript or ""
 
 
-async def guess(heard: str, phrases: list[tuple[str, list[str]]]) -> list[float]:
-    """Prism: which (phrase, earlier transcripts) did they most likely mean?"""
-    criteria = {}
+_COMPARE = (
+    "The speaker has unclear speech, so speech recognition often writes the wrong words. "
+    "Compare by sound with how each phrase was written before. "
+)
+
+
+async def guess(heard: str, phrases: list[tuple[str, list[str]]]) -> tuple[list[float], float]:
+    """Prism: how likely is each (phrase, earlier transcripts), and is it one of them at all?"""
+    criteria, known = {}, []
     for i, (text, earlier) in enumerate(phrases):
         criteria[f"p{i}"] = f'They meant "{text}".'
+        known.append(f'"{text}"')
         if seen := ", ".join(f'"{h}"' for h in [h for h in earlier if h][-4:]):
             criteria[f"p{i}"] += f" Earlier, speech recognition wrote this phrase as: {seen}"
+            known[-1] += f" (written before as {seen})"
     out = await _client().decisions.create(
         model="sarvam-prism",
         state={"speech_recognition_wrote": heard},
         questions={
             "phrase": {
                 "type": "choice",
-                "instructions": (
-                    "The speaker has unclear speech, so speech recognition often writes the wrong words. "
-                    "Compare by sound with how each phrase was written before. Which phrase did they mean?"
-                ),
+                "instructions": _COMPARE + "Which phrase did they mean?",
                 "criteria": criteria,
-            }
+            },
+            "known": {
+                "type": "noul",  # Prism's name for a yes/no question
+                "instructions": f"{_COMPARE}The known phrases are: {'; '.join(known)}. Did they say one of them?",
+                "criteria": {
+                    "true": "It sounds like one of the known phrases or how that phrase was written before.",
+                    "false": "It sounds like something else.",
+                },
+            },
         },
     )
     probabilities = out.answers["phrase"].probabilities
-    return [probabilities.get(f"p{i}", 0.0) for i in range(len(phrases))]
+    return [probabilities.get(f"p{i}", 0.0) for i in range(len(phrases))], out.answers["known"].noul
 
 
 async def say(text: str, lang: str, **options) -> str:

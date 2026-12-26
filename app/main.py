@@ -104,25 +104,26 @@ async def learn(r: Recording):
 
 @app.post("/api/guess")
 async def guess(a: Attempt):
-    """Which three phrases did they most likely mean?"""
+    """Which three phrases did they most likely mean, and is it likely to be any of them?"""
     wav = a.wav()
     sound = match.fingerprint(match.read_wav(wav))
     takes = [[match.unpack(t) for t in p.takes] for p in a.phrases]
 
     async def by_words():
         if not (heard := await _hear(wav, a.lang)):
-            return "", None
+            return "", (None, None)
         try:
             return heard, await sarvam.guess(heard, [(p.text, p.heard) for p in a.phrases])
         except Exception as e:
             log.warning("Prism unavailable: %s", type(e).__name__)
-            return heard, None
+            return heard, (None, None)
 
-    by_sound, (heard, words) = await asyncio.gather(asyncio.to_thread(match.score, sound, takes), by_words())
-    chances = match.combine(by_sound, words)
+    near, (heard, (words, known)) = await asyncio.gather(asyncio.to_thread(match.nearest, sound, takes), by_words())
+    chances = match.combine(match.score(near), words)
     best = chances.argsort()[::-1][:3]
     return {
         "guesses": [{"index": int(i), "chance": round(float(chances[i]), 3)} for i in best],
+        "sure": match.doubt(near, known) <= 0.5,
         "take": match.pack(sound),
         "heard": heard,
     }
