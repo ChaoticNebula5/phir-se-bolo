@@ -142,7 +142,7 @@ const status = $('status'), cards = $('cards');
 let undo: (() => Promise<void>) | undefined; // takes back what the last tap taught
 function clearCards() {
   cards.replaceChildren();
-  $('ask').hidden = $('none').hidden = $('show').hidden = true;
+  $('ask').hidden = $('none').hidden = true;
   undo = undefined;
 }
 $('none').onclick = async () => {
@@ -160,18 +160,9 @@ holdToRecord($('mic'), status, async (audio) => {
   const result = await post<Guess>('/api/guess', {
     audio, lang: langMenu.value, phrases: known.map(({ text, takes, heard }) => ({ text, takes, heard })),
   });
-  const show = () => {
-    status.textContent = '';
-    $('show').hidden = true;
-    $('ask').hidden = $('none').hidden = cards.hidden = false;
-  };
-  if (result.sure) show();
-  else {
-    status.textContent = "I'm not sure. This may be a phrase I haven't learned. Say it again, or teach it.";
-    cards.hidden = true;
-    $('show').hidden = false;
-    $('show').onclick = () => { show(); cards.querySelector('button')?.focus(); };
-  }
+  status.textContent = result.sure ? '' : "I'm not sure. If it's none of these, teach it to me first.";
+  $('ask').textContent = result.sure ? 'Did you mean...?' : 'Is it one of these?';
+  $('ask').hidden = $('none').hidden = false;
   for (const { index } of result.guesses) {
     const phrase = known[index];
     const card = el('button', { className: 'card', textContent: phrase.text });
@@ -206,6 +197,7 @@ startButton.onclick = async () => {
     });
     $<HTMLInputElement>('link').value = callLink();
     startButton.hidden = true; $('in-call').hidden = false;
+    status.textContent = '';
   } catch (e) { callStatus.textContent = (e as Error).message; }
   startButton.disabled = false;
 };

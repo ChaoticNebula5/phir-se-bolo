@@ -7,7 +7,7 @@ Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 ## How it works
 
 1. **Teach:** the family records each everyday phrase twice, the way the person says it.
-2. **Talk:** they hold the button and speak. The app shows its three best guesses, or says "I'm not sure" if it doesn't sound like anything it was taught.
+2. **Talk:** they hold the button and speak. The app shows its three best guesses, and says "I'm not sure" if it doesn't sound like anything it was taught.
 3. **Tap:** they tap the right one, and it is spoken in a clear voice.
 4. **Learn:** every tap saves another example of how they say it.
 
@@ -31,7 +31,7 @@ Two opinions are joined, because they fail in different ways:
 - **By sound** ([`app/match.py`](app/match.py)). Turns speech into MFCC features and compares them with dynamic time warping, so speaking slower doesn't matter. It needs no words, so it still works when speech recognition writes nonsense.
 - **By what Sarvam heard** ([`app/sarvam.py`](app/sarvam.py)). Saaras writes down what it hears, even if wrong. Prism compares that with what Saaras wrote for each phrase before.
 
-**When nothing fits.** Ranking phrases always produces a winner, even for something never taught. So the app also checks whether the best phrase sounds clearly closer than the others, and asks Prism whether it was one of the known phrases at all. If both together look doubtful, it says so and asks them to try again. They can still choose to see the guesses.
+**When nothing fits.** Ranking phrases always produces a winner, even for something never taught. So the app also checks whether the best phrase sounds clearly closer than the others, and asks Prism whether it was one of the known phrases at all. If both together look doubtful, it says so above the guesses. It still shows them, because the right phrase is often there.
 
 If Sarvam's speech recognition can't be reached, the sound match works alone. If someone taps the wrong card, tapping another one or "None of these" takes the lesson back.
 

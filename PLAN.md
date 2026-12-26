@@ -82,7 +82,7 @@ LiveKit Cloud saved our two-person limit but still let a third person in, so `ap
 
 ### 2. Say "I'm not sure" (done)
 
-`doubt()` in `app/match.py` joins two signs that nothing fits: the best phrase isn't clearly closer in sound than the others, and Prism says it isn't a known phrase. Above 0.5 the app says it isn't sure and offers the guesses behind a button. Results are in the README. The cut-off was set on simulated speech, so check it again during task 6.
+`doubt()` in `app/match.py` joins two signs that nothing fits: the best phrase isn't clearly closer in sound than the others, and Prism says it isn't a known phrase. Above 0.5 the app says it isn't sure, above the guesses. We first hid the guesses behind a button, but in a try with a real voice the right phrase was often among them. Results are in the README. The cut-off was set on simulated speech, so check it again during task 6.
 
 ### 3. Public link
 **Owner:** _open_ · **Blocked by:** decision B

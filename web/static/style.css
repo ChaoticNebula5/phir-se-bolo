@@ -27,3 +27,4 @@ li span { flex: 1; } li button { touch-action: none; user-select: none; -webkit-
 #family { text-align: center; }
 #said p { font-size: 26px; margin: 12px 0; padding: 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; overflow-wrap: anywhere; }
 #said p:first-child { font-size: 40px; font-weight: 700; line-height: 1.4; border: 4px solid var(--red); }
+.tip { margin: 12px 0; padding: 10px 14px; border-radius: 12px; background: #ebfbee; font-weight: 600; }
