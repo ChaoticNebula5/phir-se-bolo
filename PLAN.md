@@ -1,39 +1,244 @@
 # Plan
 
-For everyone on the team and their coding agents. Read this and [README.md](README.md) before changing anything. If the code and this file disagree, trust the code and fix this file.
+Everything the team and your coding agents need to carry on. Read this and [README.md](README.md) before changing anything. If the code and this file disagree, trust the code and fix this file.
 
 **Deadline: 30 December 2026, 12 AM IST. 29 December is the last full day.**
 
-## The goal
+1. [Start here](#start-here) · 2. [Every day](#every-day) · 3. [Tasks](#tasks) · 4. [Hackathon](#hackathon) · 5. [How it works](#how-it-works) · 6. [Checking your work](#checking-your-work) · 7. [Rules](#rules) · 8. [The look](#the-look) · 9. [When something breaks](#when-something-breaks) · 10. [Decisions made](#decisions-made)
 
-A calling app for people whose speech is unclear, for example after a stroke. During a call they speak, the app shows its three best guesses from phrases their family has taught it, they tap one, and the family hears it in a clear voice.
+**The app in one example.** Dadi's speech is unclear. She is on a call and Ravi doesn't understand her. She holds the button and says it again. The app shows three guesses from phrases it was taught. She taps "चाय चाहिए", and Ravi hears it in a clear voice, in Tamil if he likes. If all three are wrong, she picks a topic from pictures and finds the phrase there.
 
-It only guesses phrases it has been taught. It does not try to understand any new sentence, and it is not a medical device.
+It never guesses freely, it only offers phrases from a list, and the speaker always picks. It is not a medical device.
 
-## Pick up here
+## Start here
 
-**I'm (Dhruv) away on 27 and 28 December.** Any of you can continue from this file alone.
+I'm (Dhruv) away on 27 and 28 December. You don't need me or my laptop for anything below.
 
-1. **Get access.** You need to be a collaborator on this repo. I've sent invites, check your email.
-2. **Get your own keys.** A Sarvam key from https://indus.sarvam.ai/key-management goes in your own `.env`. For calls, make a free LiveKit Cloud project or run LiveKit locally (README, "Calls"). You don't need the keys of the live site.
-3. **Pick the first task below with an open owner**, put your name on it, and give your agent this: *"Read README.md and PLAN.md, then do task N. Follow the rules."*
-4. **Pushing to `main` updates https://phir-se-bolo.vercel.app in about 30 seconds.** Open the site afterwards and try it. If it broke, run `git revert HEAD` and push.
+**1. Accept the invite** to this repo. It's in your email, or at https://github.com/ChaoticNebula5/phir-se-bolo/invitations.
 
-**Every day needs at least one real commit before midnight IST** (daily commits earn points, and all five days earn a bonus). Tasks 10 to 12 are small enough for one evening each.
+**2. Install** [Git](https://git-scm.com), [uv](https://docs.astral.sh/uv/) (it brings Python), [Node.js 20 or newer](https://nodejs.org) and, only for the simulation and browser test, ffmpeg.
 
-**When something new works on the live site**, send "Update your project" on the hackathon page with the same details as before. Reviews take about 3 hours and stop between 12 AM and 8 AM. Tick only the Sarvam products we really use. Today that is Prism, Saaras, Bulbul, Mayura and 105B.
+**3. Get your own keys.** Never ask for or share the live site's keys.
 
-## What works today
+| Key | Where | Needed for |
+|---|---|---|
+| `SARVAM_API_KEY` | https://indus.sarvam.ai/key-management | everything |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | a free project at https://cloud.livekit.io, then Settings → Keys | calls |
 
-Checked on the live site on 26 December:
+**4. Run it:**
 
-- Teach phrases, guess, speak the chosen one, learn from the tap, undo a wrong tap
-- Say "I'm not sure" when it doesn't sound like a taught phrase. See task 6
-- Tap a picture card to say a phrase without speaking. Listen to a guess before sending it
-- Call family with a link. Works between a laptop and an iPhone on different networks. **Not tried between two phones yet**
-- The family picks a language and hears the phrase in it (tested Hindi to Tamil)
-- When every guess is wrong, pick a topic and then a phrase, closest sound first. "More ideas" asks 105B. The app learns from it
-- A team member tried it with their own clear voice and reports the right phrase was always in the top three. Everything else is simulated speech. Not tested with anyone who has unclear speech
+```bash
+git clone https://github.com/ChaoticNebula5/phir-se-bolo
+cd phir-se-bolo
+cp .env.example .env        # paste your keys into .env
+npm --prefix web ci
+npm --prefix web run build
+uv run --env-file .env uvicorn app.main:app --port 8080
+```
+
+Open http://localhost:8080. After changing anything in `web/src`, run the build again and refresh. For a call on one computer, open the link in a second browser window.
+
+**5. Check that your pushes reach the live site. Do this first, on 26 December, while I'm around.** Make a tiny real change (a typo or a better phrase), push it to `main`, and see whether https://phir-se-bolo.vercel.app changes within a minute. Vercel's free plan has rules about who may deploy, and its documentation isn't clear for public repos like ours. Only my pushes have been tried.
+
+- A green tick next to your commit on GitHub means it's live.
+- A red cross from Vercel means it refused your push. The code is still safe on GitHub and the commit still counts. Message me, and I'll press *Redeploy* or push from my account.
+
+**6. Give your agent a task:**
+
+> Read README.md and PLAN.md completely. Then do task A1. Follow the rules, run every check in "Checking your work", and update PLAN.md and README.md in the same change.
+
+## Every day
+
+- [ ] `git pull --rebase` before you start
+- [ ] **At least one real commit on `main` before midnight IST.** 25 and 26 December are done. 27, 28 and 29 are left, and a missed day loses the five-day bonus. Commit by 10 PM, not 11:59
+- [ ] Try the live site: one guess and one call. If it's broken, fixing it comes before any new task
+- [ ] Look at Discord for the day's checkpoint form and for the final submission form
+- [ ] When something new works on the live site, send "Update your project" ([what to fill in](#update-your-project))
+- [ ] Post about it, then add the link on the hackathon page ([ideas](#posts))
+- [ ] Tick off what you finished here
+
+| Day | Aim |
+|---|---|
+| 25 and 26 Dec | Done: idea, guessing, calls, public link, translation, new design, finding untaught phrases |
+| 27 Dec | P1. A1 and A2 |
+| 28 Dec | P2 and P3. A3, A4 and A5. Watch for the final form |
+| 29 Dec | No new features after noon. New demo video, README, submit by 8 PM |
+
+## Tasks
+
+Put your name on a task before starting, so two people don't do the same one. If you only do two, do **P1** and **A1**.
+
+### For people (an agent can't do these)
+
+**P1. Call between two phones** · Owner: _open_ · 27 Dec
+One iPhone and one Android, one on Wi-Fi and one on mobile data, in different rooms. A laptop and an iPhone already work. Teach three phrases on one phone, call, talk for two minutes, and send three phrases. Also try "None of these" and "Clear voice in" with another language. Write down here: any echo on loudspeaker, how long the clear voice takes, and whether guesses stay right while the other person talks.
+
+**P2. Test with real voices** · Owner: _open_ · 28 Dec
+Each person teaches six phrases, twice each, including the similar "पानी दे दो", "दवाई दे दो" and "खाना दे दो". Then say each one five times and count: first, in the top three, not there, and how often it said "I'm not sure". Repeat with a fan or TV on. Put a table in the README that describes people only in general terms, such as "3 team members, clear speech". Judges will ask about this, and today we only have simulated results.
+If someone with unclear speech wants to try it, get their clear consent first, stop whenever they want, and keep names and recordings out of this repo.
+
+**P3. Check the languages** · Owner: _open_ · 28 Dec
+Only Hindi and English in `web/src/languages.ts` have been checked. The other nine are drafts. Read your language's lines out loud and fix what nobody would say. Hindi and English have 12 phrases per topic and the others 4, so add 8 more if you can. The first four must stay in the same order, because each has its own picture. Then write in the README which languages a native speaker checked.
+
+**P4. New demo video** · Owner: _open_ · 29 Dec, [script below](#demo-video)
+
+**P5. Final submission** · Owner: _open_ · 29 Dec, [checklist below](#final-submission)
+
+### For an agent
+
+**A1. Try it in one tap, without a microphone** · Owner: _open_ · 27 Dec, most useful
+A visitor, such as a judge, must record two phrases before anything happens. Many will leave first.
+- On the first screen, next to "Teach it a phrase", add "Try an example".
+- It plays a short unclear recording, shows the three guesses, and lets them tap the right one to hear it clearly. It must work with no microphone permission.
+- Make the example with the computer voices from `scripts/simulate.py`: a small script writes `web/static/example.json` with three taught phrases (`text`, `pic`, `takes`, `heard`) and one more recording to guess. Say "computer-made voice" on the screen. Don't commit anyone's real voice.
+- Send it to the normal `/api/guess` and show the result with `phraseRow()` in `web/src/app.ts`. Leave `attempt` empty so nothing is learned, and don't save the example phrases.
+- **Done when** a private window goes from opening the site to hearing a clear phrase in two taps, and `tests/browser/test.mjs` covers it.
+
+**A2. Move what it learned to another phone** · Owner: _open_ · 27 Dec
+Everything taught is saved in one browser on one device (see [Where things are saved](#where-things-are-saved)). A family that teaches on a laptop can't use it on Dadi's phone.
+- Under Teach, add "Save a copy", which downloads one JSON file with the phrases, examples and pictures, and "Open a copy", which adds them.
+- When a phrase with the same language and text exists, join them and keep the last 8 examples.
+- Check the file before saving anything: size, types, lengths, a known language, at most 8 examples, pictures only as one of our names or a `data:image/` address. A bad file must change nothing.
+- Say on the screen that the file holds their phrases and how they sound, so they send it only to family.
+- No server and no accounts. **Done when** a copy from a laptop works on a phone, and a broken file shows a clear message.
+
+**A3. The rest of the speaker's screen in their language** · Owner: _open_ · 28 Dec
+The big words are in 11 languages. The small lines ("Listening...", "I'm not sure...", "Learned it.", "Go back", "More ideas") are only in English. Move them into `languages.ts`, Hindi first. Use English when a language has none.
+
+**A4. Add to the home screen** · Owner: _open_ · 28 Dec, small
+A web manifest, PNG icons made from `web/static/icon.svg` (180, 192, 512) and an `apple-touch-icon`. Name "Phir Se Bolo", colour `#ffc619`. Also call `navigator.storage.persist()`, because browsers can clear saved data on their own: Safari may do it after 7 days without a visit, unless the site is on the home screen. **Done when** it opens full screen on iPhone and Android and the microphone still works.
+
+**A5. Make "I'm not sure" less nervous** · Owner: _open_ · 28 Dec, after P2
+`doubt()` in `app/match.py` was tuned on simulated speech and doubts real voices too often. One cause is fixed: the first hold of a call used to include everything the microphone had heard since the call began.
+Every guess prints one line with only numbers: `doubt 0.57, known 0.51, nearest [3.04, 3.42, 3.77]`. When you run it on your computer it's in the terminal. Collect about 20 lines for taught phrases and 10 for phrases that weren't taught, then move the two numbers in `doubt()` (0.82 and 0.04). Run the simulation before and after. **Done when** taught phrases are doubted less than one time in ten and most untaught ones are still caught.
+
+**A6. Check the free limits** · Owner: _open_ · small
+Time the first visit after an hour without visitors. Check that two devices don't share one request limit (60 a minute, `protect()` in `app/main.py`).
+
+### Only if everything above is done
+- Sarvam 105B suggests phrases to teach from a short description of the person's day.
+- The clear voice sounds like the person did before, from an old recording and only with their consent.
+
+## Hackathon
+
+Page: https://www.sarvam.ai/year-end-hackathon · Questions: https://www.sarvam.ai/year-end-hackathon/faq · Track: **Call Family More**
+
+### What counts
+
+Judges decide 90% of the result and leaderboard points 10%. Both use the same five questions, 0 to 10 each:
+
+| Question | Where we stand | What would help |
+|---|---|---|
+| **Does it work?** Someone can use the main feature from start to finish | Yes, on the live site | A1, P1 |
+| **Sarvam depth** Sarvam is at the heart, not one small call | Five products, each with a real job | Say why each one is needed |
+| **Usefulness** It solves a real problem for the track | Calls stop when nobody understands | P2 |
+| **Originality** | It learns one person, instead of asking the person to speak better | Show the topic flow in the video |
+| **Polish** Easy to use, clear README and demo | New design, README with pictures | P4, A3, A4 |
+
+| Points | For | Status |
+|---|---|---|
+| 10 → 30 → 50 | Started, Building, Shipped. Only the latest counts | Building. Shipped comes with the final submission |
+| 10 each for the first 3 products, then 5 each | Products the code really uses | 5 products: 40 |
+| 5 a day, plus 15 for all five days | Commits in the public repo | 25 and 26 done |
+| 2 per language, up to 10 | Indian languages that work in the app | 10 in the menu, plus English |
+| 10 | Live link | Sent |
+| 10, plus 5 for a README with setup steps | Demo video | Sent |
+| 4 per post, up to 5 a day | Posts about the build | Open every day |
+| 10, once | Product feedback form | Do it if nobody has |
+| up to 50 | The five questions above | Reviewed by the organisers |
+
+### Update your project
+
+On the hackathon page, "Send your update". Reviews take about 3 hours and stop from 12 AM to 8 AM IST. Always use **the same registered email and team name as before**, because the points are tied to them. Ask in our group if you don't have them, and don't write them in this public file.
+
+| Field | Value |
+|---|---|
+| GitHub repo | `https://github.com/ChaoticNebula5/phir-se-bolo` |
+| Live link | `https://phir-se-bolo.vercel.app` |
+| Demo video | `https://youtu.be/pBIEQ_2zvHU` (29 seconds, old design) until P4 is done |
+| Products | Sarvam 105B, Sarvam Prism, Saaras, Bulbul, Mayura / Sarvam Translate |
+
+Tick only what the code uses. This is **not** the final submission.
+
+### Answers for checkpoint forms
+
+> **Problem:** Some people's speech becomes unclear because of a medical condition. They know exactly what they want to say, but on a call their family can't understand them and keeps asking "phir se bolo". Slowly, the calls get shorter and stop.
+>
+> **Solution:** A calling app that learns how one person says their everyday phrases. When a word isn't clear on a call, they hold a button and say it again. They tap the right one from three guesses, and the family hears it in a clear voice, in their own language if they want. If all three are wrong, they pick a topic from pictures and find the phrase there. The family only opens a link.
+>
+> **Sarvam products:** Saaras v4 writes down what the unclear speech sounds like. Prism decides which saved phrase it most likely is, and sorts the phrases of a topic by sound. Bulbul v4 Flash says the chosen phrase clearly into the call. Mayura translates it for family who speak another language. Sarvam 105B suggests new phrases when none of ours is right.
+>
+> **How it's connected:** The browser records the person and sends it to our Python server. The server calls Saaras, then gives that text and the saved phrases to Prism. We combine Prism's answer with our own sound matching and show three guesses. The tapped phrase goes to Bulbul, and that audio plays into the live call and shows as text on the family's phone.
+>
+> **15-second recording:** https://www.youtube.com/watch?v=9x_FWriTQHk
+
+Checkpoints 1 and 2 are answered. Checkpoint 2 is due on 26 December, 11:59 PM.
+
+### Posts
+
+X, LinkedIn, Instagram, Threads, YouTube, Reddit, Medium and others count. Tag **@SarvamAI** and **@SarvamForDevs**, add **#SarvamYearEndHackathon**, then add each link under "Add a social post". Say one thing per post, in your own words, with a screenshot from `docs/images/` or a clip.
+
+- The problem: what happens to a phone call when nobody understands you
+- The app hears "वंखा वंग लहायो" and offers "पंखा बंद कर दो"
+- What happens when all three guesses are wrong (the topic pictures)
+- Dadi speaks Hindi, Ravi hears Tamil
+- A bug we found: hold the button for 2 seconds, and it sent 39
+- An idea we threw away: asking the family what was meant. They're the ones who couldn't understand
+- Why it works when speech recognition gets every word wrong
+- P1 or P2 results, whatever they are
+
+Only claim what's in the README. Say "computer-made voices" when the numbers come from the simulation.
+
+### Product feedback form
+
+https://tally.so/r/EqK2bo, once, with the registered email. All of this really happened to us:
+
+> - Sarvam Translate (`sarvam-translate:v1`) turned "पानी दे दो" into "Two of water" and "दवाई दे दो" into "Two of the medicines". Mayura with `classic-colloquial` got both right.
+> - The Python SDK accepts `reasoning_effort="none"` for `sarvam-105b`, but the API refuses it and only takes low, medium or high.
+> - On very unclear speech, Saaras sometimes repeats itself for pages. A length limit would help.
+> - `sarvam-105b-conversations` answered in about 0.3 seconds, which made it possible to use it during a live call.
+> - Prism worked very well for comparing by sound: it put the right phrase first in 51 of 72 tries where Saaras alone got 1 right.
+
+### Demo video
+
+About 60 seconds, filmed on two real phones with the new design. Use landscape, or put both screens side by side, and add captions.
+
+1. **0:00** Dadi says something unclear, Ravi says "phir se bolo?". No title before this.
+2. **0:08** She holds the button and says it again. Show the three guesses.
+3. **0:18** She taps one. Show Ravi's phone: clear voice and big words.
+4. **0:28** Another phrase, and all three guesses are wrong. "None of these", a topic, the right phrase. Ravi's screen says she's finding the words.
+5. **0:45** Ravi picks Tamil and hears the next one in Tamil.
+6. **0:55** Name, link, "Built with Saaras, Prism, Bulbul, Mayura and Sarvam 105B".
+
+Write "Team member acting as Dadi" on the screen. Don't show anyone's email, phone number or open tabs. Upload to YouTube as **Unlisted**, not Private, and open it in a private window to check.
+
+### Final submission
+
+The form comes through Discord 1 or 2 days before the end. Only this one counts for the judges.
+
+- [ ] Names of all teammates. Everyone must have registered on Luma before it closed
+- [ ] One main track: Call Family More
+- [ ] Problem, solution and products, from the answers above
+- [ ] Repo, live link and new demo video, each opened in a private window
+- [ ] Two devices finish a real call on the live site
+- [ ] README matches what the app does today
+- [ ] Submitted by **8 PM on 29 December**, with a screenshot of the confirmation in our group
+- [ ] Nothing pushed to `main` after submitting, unless the site is broken
+
+### Questions judges may ask
+
+| Question | Honest answer |
+|---|---|
+| Isn't this just speech recognition? | No. In our simulation Saaras alone wrote 0 of 12 worn phrases correctly, and the app still offered the right one every time, because it compares with how this person said it before |
+| Did you test with patients? | No. Computer-made voices and our own voices so far |
+| What if it's wrong? | Nothing is said until the person taps. They can listen first, and a wrong tap can be undone |
+| Why not let AI guess freely? | It would put words in someone's mouth. We tried free suggestions from what was heard and it copied nonsense, so now it only offers clean phrases |
+| What do you store? | Nothing on our server. What it learned stays in the person's browser |
+| What does the family need? | A browser and the link |
+
+## How it works
+
+The README explains the idea. This is the map for changing it.
 
 | File | Job |
 |---|---|
@@ -50,6 +255,7 @@ Checked on the live site on 26 December:
 | `web/static/` | HTML and CSS. The `.js` files are built, so never edit or commit them |
 | `scripts/simulate.py` | Accuracy check with simulated speech |
 | `tests/` | Fast tests that never call Sarvam |
+| `tests/browser/` | The whole app in real browsers, against real Sarvam and LiveKit |
 
 | Route | Takes | Returns |
 |---|---|---|
@@ -62,31 +268,69 @@ Checked on the live site on 26 December:
 
 `audio` is base64 WAV, 16 kHz, mono, 16-bit.
 
-## Setup
+### Where things are saved
 
-Follow "Run it" in the README. Each person uses their own Sarvam API key in their own `.env`. Before every commit:
+| What | Where | Who can see it |
+|---|---|---|
+| Phrases, sound fingerprints, what Saaras heard, pictures | The browser's IndexedDB `phir-se-bolo-2`, table `phrases` | Only this browser on this device |
+| Chosen language, "Clear voice in" | `localStorage` | Same |
+| Recordings | Nowhere | Sent to our server and Sarvam for one answer |
+
+**So everyone who opens the site starts fresh.** They get the same first picture cards, which can be tapped straight away, but the app knows nobody's voice yet. This is on purpose: Dadi's recordings only help with Dadi's voice, and would make guesses worse for anyone else. A private window, another browser or another phone also starts fresh. A1 lets visitors try it without teaching, and A2 moves it to another phone.
+
+If you change what is saved, keep old data working: people may already have phrases.
+
+### What happens in a call
+
+1. "Call family" asks `/api/call` for a pass. The link is `/join.html#code`. The code never reaches our server's logs, because it is after the `#`.
+2. The speaker sends two sounds: their microphone all the time, and a second one for the clear voice, silent until used.
+3. A tapped phrase goes as a small message (`phrase`: text, language, picture name), and the clear voice plays into the second sound.
+4. While the speaker looks for words, a `finding` message with the topic goes to the family.
+5. If the family chose another language, their page mutes the clear voice, translates the text and plays Bulbul itself.
+6. A call has two people at most and ends after 10 minutes alone.
+
+## Checking your work
+
+Always, before pushing:
 
 ```bash
 npm --prefix web run build
 uv run python -m pytest
 ```
 
-If you change matching, also run the simulation (it uses a few rupees of credit) and compare with the table in the README:
+**After changing anything people see or touch,** run the whole app in real browsers. It teaches phrases with computer voices, makes a call, guesses, undoes a wrong tap, finds a phrase by topic and hears it in Tamil. It uses a few rupees of Sarvam credit.
 
 ```bash
-uv run --env-file .env python -m scripts.simulate
+npm --prefix tests/browser install
+npx --prefix tests/browser playwright install chromium
+uv run --env-file .env python -m tests.browser.voices     # once, makes the recordings
+
+node tests/browser/test.mjs                                # http://localhost:8080 must be running
+URL=https://phir-se-bolo.vercel.app node tests/browser/test.mjs   # the live site, after a push
 ```
+
+Screenshots land in `tmp/shots/`. Look at them.
+
+**After changing matching or phrases,** run the simulation and compare with the tables in the README:
+
+```bash
+uv run --env-file .env python -m scripts.simulate                # Hindi
+uv run --env-file .env python -m scripts.simulate ta-IN bn-IN     # other languages
+```
+
+**By hand, on a phone:** hold the button, tap a card, listen first, "None of these", a topic, "More ideas", hang up.
 
 ## Rules
 
-1. **Stack:** Python for the server and all audio logic, TypeScript for the browser. Ask the team before adding a framework, a paid service or a large dependency.
+1. **Stack:** Python for the server and all audio logic, TypeScript for the browser. Ask the team before adding a framework or a large dependency. **Free services only.**
 2. **Sarvam docs first.** Read https://docs.sarvam.ai/api/developer-tools/build-with-ai.md before writing Sarvam code. Look up models and parameters instead of guessing. All Sarvam calls go in `app/sarvam.py`.
 3. **Never commit** `.env`, API keys, or anyone's voice recordings.
 4. **Privacy:** the server must not save or log audio, fingerprints or phrases. If that changes, update the README's Privacy section in the same commit.
 5. **Honest claims.** Don't write that something works with real patients, or in a language, unless we tested it. Label simulated results as simulated.
 6. **Sound matching must work alone** when Sarvam is slow or down.
-7. **Commits:** say what changed and why. No AI co-author lines or "generated by" trailers.
-8. **One task, one branch** (`task-4-translation`), then a pull request. Keep `main` working. Put your name on a task below before starting it.
+7. **Nothing is said for the speaker.** They always tap first.
+8. **Commits:** short and plain, like "Fix echo on Android". No AI co-author lines or "generated by" trailers.
+9. **`main` is the live site.** Use a branch for anything bigger than a small fix, check it, then merge. Never force-push `main`.
 
 ## The look
 
@@ -98,46 +342,24 @@ Yellow, black, green and red, like an STD/PCO phone booth, with one typeface (An
 - The person using it may be old, may not read well, and may have a shaky hand. Big targets, few words, pictures first.
 - Check at 320, 390 and 1280 pixels wide, and with a long phrase in Malayalam or Tamil.
 
-## Tasks
+## When something breaks
 
-### For people (an agent can't do these)
+| Problem | Do this |
+|---|---|
+| The live site broke after a push | `git revert HEAD`, push, then find the cause |
+| Your push didn't go live | See the tick or cross next to the commit on GitHub. [Start here](#start-here), step 5 |
+| "Calls aren't set up on this server yet" | The three `LIVEKIT_` keys are missing |
+| Calls stopped working for everyone | LiveKit's free minutes for the month may be used up (5,000, counted per person). Message me. Don't leave test calls open |
+| "Out of Sarvam credits" | Your own key: add credits. The live site: message me |
+| "Too many tries" | 60 requests a minute per address. Wait a minute |
+| "Something in that request wasn't right" | The server prints which field, without the content. Usually a recording over 30 seconds |
+| No microphone | It needs `https://` or `localhost`. In-app browsers (Instagram, WhatsApp) often block it, so open the link in Chrome or Safari |
+| The family hears nothing | Silent switch and volume first. If the screen says "Tap here to hear them", tap it |
+| Echo or a whistle | Both devices are in one room. Use earphones |
+| Guesses are bad | Too few examples. Record each phrase twice more, in the same place, with the same phone |
+| Taught phrases are gone | Another browser, a private window, or cleared data |
 
-**1. Call between two phones** · Owner: _open_ · 10 minutes
-One iPhone and one Android, one on Wi-Fi and one on mobile data, in different rooms. Talk for two minutes and send three phrases. Write down: any echo on loudspeaker, how long the clear voice takes, and whether guesses stay right while the other person talks.
-
-**2. Test with real voices** · Owner: _open_ · 30 minutes per person
-Teach six phrases, twice each, including the similar "पानी दे दो", "दवाई दे दो" and "खाना दे दो". Say each one five times. Count: first, in the top three, or not there. Repeat with a fan or TV on. Put a table in the README that describes people only in general terms, such as "2 team members, clear speech". If someone with unclear speech wants to try, get their clear consent first, stop whenever they want, and keep names and recordings out of this repo.
-
-**3. Check the languages** · Owner: _open_ · 5 minutes per language
-Everything in `web/src/languages.ts` except Hindi and English is a draft. Read your language's lines out loud. Hindi and English have 12 phrases per topic and the others 4, so add 8 more if you can. Fix what nobody would say, and note in the README who checked it ("checked by a native speaker").
-
-**4. Submission** · Owner: _open_ · 29 December
-The final form comes through Discord 1 to 2 days before the end. Everyone on the team must be registered on Luma. Record a new demo video, because the [current one](https://youtu.be/pBIEQ_2zvHU) shows the old design. Open every link in a private window. Submit by 8 PM.
-
-### For an agent
-
-**5. Watch the free limits** · Owner: _open_
-See how long the first visit takes after an hour without visitors. After a few quiet minutes it was fine: 0.4 s for the page and 0.2 s for the server. Check that two devices don't share one request limit (60 a minute, `protect()` in `app/main.py`).
-
-**6. Make "I'm not sure" less nervous** · Owner: Dhruv, needs numbers from the live site
-`doubt()` in `app/match.py` was tuned on simulated speech. With a real voice it doubted guesses that were right. **One cause is fixed (26 Dec):** the first hold of a call also sent everything the microphone had heard since the call began. So first check if it is still a problem. Each guess on the live site logs one line with numbers only: `doubt 0.57, known 0.51, nearest [3.04, 3.42, 3.77]`. Collect about 20 lines from *Vercel → phir-se-bolo → Logs* for phrases that were taught and 10 for phrases that weren't, then move the cut-off (0.82 and 0.04 in `doubt()`). Run `scripts.simulate` before and after. **Done when** taught phrases are doubted less than one time in ten.
-
-**10. Move what it learned to another phone** · Owner: _open_ · good for 27 December
-A phrase taught on one device exists only there. Under Teach, add "Save a copy" (downloads one JSON file with phrases, examples and pictures) and "Open a copy" (merges it: same language and text joins, keep the last 8 examples). Check the file's shape before saving anything. No server and no accounts. **Done when** a copy from a laptop works on a phone.
-
-**11. Add to the home screen** · Owner: _open_ · small
-A web manifest, PNG icons made from `web/static/icon.svg` (180, 192, 512), and `apple-touch-icon`. Name "Phir Se Bolo", colour `#ffc619`. **Done when** it opens full screen from the home screen on iPhone and Android and the microphone still works.
-
-**12. The rest of the speaker's screen in their language** · Owner: _open_
-The big words are already in 11 languages. The small status lines ("Listening...", "I'm not sure...", "Learned it.") are only in English. Move them to `languages.ts`, starting with Hindi. Fall back to English when a language has none.
-
-### Done
-
-7\. New design with picture cards and "listen first". 8\. Finding a phrase it was never taught. 9\. Dropped: it had the family type what was meant, but they are the ones who couldn't understand. Also: "I'm not sure", the public link, translation for the family, first phrases in 11 languages.
-
-### Only if everything above is done
-- Sarvam 105B: suggest phrases to teach from a short description of the person's day.
-- Voice cloning: use the person's own earlier voice for the clear speech, only with their consent.
+Only I can open Vercel (hosting, logs, live keys) and the live LiveKit project. Everything else, you can do.
 
 ## Decisions made
 
@@ -146,12 +368,6 @@ The big words are already in 11 languages. The small status lines ("Listening...
 - **Hosting:** Vercel, because the team wants a free host.
 - **Translation:** Mayura (`mayura:v1`, `classic-colloquial`, `fully-native`). `sarvam-translate:v1` turned "पानी दे दो" into "Two of water".
 - **Two people per call:** LiveKit Cloud let a third person in despite our limit, so `app/calls.py` checks who is on the call before giving out a pass. Keep that check.
-
-## Timeline
-
-| Day | Aim |
-|---|---|
-| 26 Dec | Done: call, public link, translation, new design |
-| 27 Dec | Tasks 1 and 3. Task 10 |
-| 28 Dec | Task 2. Tasks 6 and 12. Watch Discord for the final form |
-| 29 Dec | No new features after noon. New demo video, README, submit by 8 PM |
+- **Phrases stay on each device.** One person's recordings only help with their own voice.
+- **105B never sees what was heard.** It copied the wrong words into its suggestions. It writes clean phrases, and Prism sorts them by sound.
+- **Guesses are always shown,** even with "I'm not sure", because the right phrase is often there.
