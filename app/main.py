@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import logging
+import os
 import time
 from collections import Counter
 from pathlib import Path
@@ -18,6 +19,8 @@ from sarvamai.core.api_error import ApiError
 from . import calls, match, sarvam
 
 log = logging.getLogger("uvicorn.error")
+if os.environ.get("VERCEL"):
+    logging.basicConfig(level=logging.INFO)  # there is no uvicorn there to set this up
 MAX_BODY = 6_000_000
 CALLS_PER_MINUTE = 60
 
@@ -72,7 +75,9 @@ async def protect(request: Request, call_next):
         minute = int(time.time() // 60)
         for old in [key for key in _calls if key[1] != minute]:
             del _calls[old]
-        who = (request.client.host if request.client else "", minute)
+        # On Vercel every request comes through its proxy, which puts the real address in x-real-ip.
+        address = request.headers.get("x-real-ip") if os.environ.get("VERCEL") else None
+        who = (address or (request.client.host if request.client else ""), minute)
         _calls[who] += 1
         if _calls[who] > CALLS_PER_MINUTE:
             return JSONResponse({"error": "Too many tries. Please wait a minute."}, 429)
@@ -134,9 +139,13 @@ async def guess(a: Attempt):
     near, (heard, (words, known)) = await asyncio.gather(asyncio.to_thread(match.nearest, sound, takes), by_words())
     chances = match.combine(match.score(near), words)
     best = chances.argsort()[::-1][:3]
+    doubt = match.doubt(near, known)
+    # Only numbers, to tune the cut-off on real voices. Never what was said.
+    near.sort()
+    log.info("doubt %.2f, known %s, nearest %s", doubt, known, near[:4].round(2).tolist())
     return {
         "guesses": [{"index": int(i), "chance": round(float(chances[i]), 3)} for i in best],
-        "sure": match.doubt(near, known) <= 0.5,
+        "sure": doubt <= 0.5,
         "take": match.pack(sound),
         "heard": heard,
     }

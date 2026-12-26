@@ -67,7 +67,7 @@ uv run --env-file .env python -m scripts.simulate
 
 ## Tasks
 
-Tasks 4, 5 and 6 can be done in parallel now. Task 1 is in progress. Task 3 needs a team decision first.
+Tasks 4, 5 and 6 can be done in parallel now. Tasks 1 and 3 are in progress.
 
 ### 1. Live call between two phones (most important)
 **Owner:** Dhruv · **Uses:** LiveKit Cloud · **Files:** `app/calls.py`, `web/src/call.ts`, `web/src/join.ts`
@@ -85,11 +85,11 @@ LiveKit Cloud saved our two-person limit but still let a third person in, so `ap
 `doubt()` in `app/match.py` joins two signs that nothing fits: the best phrase isn't clearly closer in sound than the others, and Prism says it isn't a known phrase. Above 0.5 the app says it isn't sure, above the guesses. We first hid the guesses behind a button, but in a try with a real voice the right phrase was often among them. Results are in the README. The cut-off was set on simulated speech, so check it again during task 6.
 
 ### 3. Public link
-**Owner:** _open_ · **Blocked by:** decision B
+**Owner:** Dhruv · **Host:** Vercel's free plan, in Mumbai · **Setup:** `vercel.json`
 
-- Must be HTTPS, or browsers will block the microphone.
-- Build the browser code during deploy, and set `SARVAM_API_KEY` as a secret on the host.
-- The request limit counts by IP address. Behind a host's proxy every visitor can look like the same one, so configure trusted proxy headers and check it with two devices.
+Every push to `main` goes live, so keep `main` working. The four keys in `.env.example` are set in Vercel's project settings. If the free limits run out, Vercel pauses the site.
+
+**Still to do:** check how long the first visit takes after a quiet period, and that the request limit counts two devices separately.
 
 **Done when** someone outside the team can teach and guess on their own phone.
 
@@ -137,21 +137,16 @@ The menu lists 11 languages and each has a voice, but only Hindi has starter phr
 - Sarvam-105B: suggest phrases to teach from a short description of the person's day.
 - Voice cloning: use the person's own earlier voice for the clear speech, only with their consent.
 
-## Decisions still open
+## Decisions made
 
-Agents: don't choose these yourself. Ask the team.
-
-| | Decision | Options |
-|---|---|---|
-| B | Where to host | Must run Python and stay awake during judging |
-
-Decided: calls use LiveKit Cloud. Its secret stays on the server, and the free plan stops new calls once the monthly minutes run out, so keep some for judging.
+- **Calls:** LiveKit Cloud. Its secret stays on the server. The free plan stops new calls once the monthly minutes run out, so keep some for judging.
+- **Hosting:** Vercel, because the team wants a free host.
 
 ## Timeline
 
 | Day | Aim |
 |---|---|
-| 26 Dec | Decide B. Live call working on two phones |
+| 26 Dec | Live call working on two phones |
 | 27 Dec | Public link. Translation |
 | 28 Dec | Languages, real voice tests, fixes |
 | 29 Dec | No new features after noon. Demo video, README, submit by 8 PM |

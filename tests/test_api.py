@@ -124,6 +124,14 @@ def test_without_livekit_keys_calls_say_so(client, monkeypatch):
     assert client.post("/api/call", json={}).status_code == 503
 
 
+def test_limit_counts_each_visitor_behind_vercel(client, monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    for _ in range(main.CALLS_PER_MINUTE + 1):
+        last = client.post("/api/say", json={}, headers={"x-real-ip": "1.1.1.1"})
+    assert last.status_code == 429
+    assert client.post("/api/say", json={}, headers={"x-real-ip": "2.2.2.2"}).status_code == 422
+
+
 def test_requests_are_limited(client):
     codes = [client.post("/api/say", json={}).status_code for _ in range(main.CALLS_PER_MINUTE + 1)]
     assert codes[-2:] == [422, 429]
