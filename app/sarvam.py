@@ -1,6 +1,7 @@
 """Every call to Sarvam. The API key never leaves the server."""
 
 import os
+import re
 from functools import cache
 
 from sarvamai import AsyncSarvamAI
@@ -18,6 +19,11 @@ VOICES = {
     "ta-IN": "nila_ta_customer",
     "te-IN": "sravani_te_companion",
 }
+
+LANGUAGES = {
+    "hi-IN": "Hindi", "bn-IN": "Bengali", "en-IN": "Indian English", "gu-IN": "Gujarati", "kn-IN": "Kannada", "ml-IN": "Malayalam",
+    "mr-IN": "Marathi", "od-IN": "Odia", "pa-IN": "Punjabi", "ta-IN": "Tamil", "te-IN": "Telugu",
+}  # fmt: skip
 
 
 @cache
@@ -69,6 +75,28 @@ async def guess(heard: str, phrases: list[tuple[str, list[str]]]) -> tuple[list[
     )
     probabilities = out.answers["phrase"].probabilities
     return [probabilities.get(f"p{i}", 0.0) for i in range(len(phrases))], out.answers["known"].noul
+
+
+_NEEDS = """List 24 short things an older person at home may say to their family about: {topic}.
+
+Each one is about a different need, object or feeling, so together they cover as much as possible. Everyday spoken {language}, in its own script, the way a grandparent talks. In the first person, or asking family for something. 2 to 4 words each.
+Answer with only a JSON array of 24 strings."""
+
+
+async def needs(topic: str, lang: str) -> list[str]:
+    """Sarvam 105B: what people usually want to say about a topic. This version of it answers quickly."""
+    out = await _client().chat.completions_v2(
+        model="sarvam-105b-conversations", temperature=0.5, max_tokens=900,
+        messages=[{"role": "user", "content": _NEEDS.format(topic=topic, language=LANGUAGES[lang])}],
+    )  # it never sees what speech recognition wrote, because it copied the wrong words into its answers
+    phrases = [p.strip(" .।") for p in re.findall(r'"([^"\n]+)"', out.choices[0].message.content or "")]
+    return [p for p in dict.fromkeys(phrases) if " " in p and len(p) <= 40 and (lang == "en-IN" or not p.isascii())]
+
+
+async def closest(heard: str, phrases: list[str]) -> list[str]:
+    """Prism: the same phrases, the ones that sound most like what was heard first."""
+    chances, _ = await guess(heard, [(p, []) for p in phrases])
+    return [p for _, p in sorted(zip(chances, phrases), key=lambda x: -x[0])]
 
 
 async def translate(text: str, lang: str, to: str) -> str:

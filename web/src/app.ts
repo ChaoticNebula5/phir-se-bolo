@@ -1,5 +1,5 @@
 import type { Call } from './call';
-import { LANGUAGES, STARTER_PICTURES } from './languages';
+import { LANGUAGES, STARTER_PICTURES, TOPICS } from './languages';
 import { guessPicture, PICTURES } from './pictures';
 import { $, el, languageOptions, picture, post, translate } from './shared';
 
@@ -52,6 +52,7 @@ async function openMic() {
     process([i]) { if (i[0]) this.port.postMessage(i[0].slice()); return true; } })`;
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
   const tap = new AudioWorkletNode(ctx, 'tap');
+  tap.port.onmessage = () => {}; // without this, everything heard before the first hold is kept and sent with it
   ctx.createMediaStreamSource(stream).connect(tap);
   mic = { ctx, tap, stream };
   return mic;
@@ -131,7 +132,7 @@ async function speak({ text, lang, pic }: Phrase, button: HTMLElement, note = st
   try {
     if (!voices.has(key)) voices.set(key, (await post<{ audio: string }>('/api/say', { text, lang })).audio);
     const sound = `data:audio/wav;base64,${voices.get(key)}`;
-    if (call && mic) await call.say({ text, lang, pic: pic?.startsWith('data:') ? undefined : pic }, await (await fetch(sound)).arrayBuffer(), mic.ctx, justForThem);
+    if (call) await call.say({ text, lang, pic: pic?.startsWith('data:') ? undefined : pic }, await (await fetch(sound)).arrayBuffer(), justForThem);
     else await new Audio(sound).play();
     button.classList.add('saying');
     setTimeout(() => button.classList.remove('saying'), (voices.get(key)!.length * 0.75) / 48_000 * 1000); // 24 kHz, 2 bytes each
@@ -145,6 +146,10 @@ async function learn(p: Phrase, e: Example) {
   p.heard = [...p.heard, e.heard].slice(-8);
   await save(p);
 }
+async function forget(p: Phrase) {
+  phrases = phrases.filter((x) => x !== p);
+  await store('readwrite', (s) => s.delete(p.id));
+}
 async function unlearn(p: Phrase, e: Example) {
   const i = p.takes.lastIndexOf(e.take);
   if (i < 0) return;
@@ -157,61 +162,139 @@ async function unlearn(p: Phrase, e: Example) {
 const status = $('status'), cards = $('cards');
 let undo: (() => Promise<void>) | undefined; // takes back what the last tap taught
 let attempt: Example | undefined; // the last thing they said, until we know what it meant
-let asking = false;
-/** Show the guesses, a way to say what was meant, or (with nothing) all phrases. */
-function show(...parts: ('guesses' | 'tell' | 'meant')[]) {
-  for (const part of ['guesses', 'tell', 'meant'] as const) $(part).hidden = !parts.includes(part);
-  $('all').hidden = parts.length > 0;
-  $('back').hidden = parts.length === 0;
-  $('talk').classList.toggle('answering', parts.length > 0);
+let finding = false; // the family is being told to wait
+type Part = 'guesses' | 'find' | 'suggested';
+/** Show the guesses, the topics or the ideas for one topic. With nothing, all phrases. */
+function show(part?: Part) {
+  for (const p of ['guesses', 'find', 'suggested'] as const) $(p).hidden = p !== part;
+  $('all').hidden = part === 'guesses' || part === 'suggested';
+  $('tell').hidden = part !== 'find' && part !== 'suggested';
+  $('back').hidden = !part;
+  $('talk').classList.toggle('answering', !!part);
 }
 function startOver() {
   cards.replaceChildren();
+  drawBoard();
   show();
   undo = attempt = undefined;
-  if (asking) void call?.ask(); // never mind
-  asking = false;
+  if (finding) void call?.finding(null); // never mind
+  finding = false;
 }
 $('back').onclick = () => { startOver(); status.textContent = ''; };
+/** They tapped a phrase. Right after they said something, that also teaches what it meant. */
+async function choose(button: HTMLElement, p: Phrase) {
+  const said = attempt;
+  if (said && !button.classList.contains('sent')) { // tapping another card moves the lesson there
+    for (const b of $('talk').querySelectorAll('.sent')) b.classList.remove('sent');
+    button.classList.add('sent');
+    const before = undo;
+    undo = undefined;
+    await before?.();
+    const isNew = !phrases.includes(p);
+    if (isNew) phrases.push(p);
+    undo = async () => {
+      await unlearn(p, said);
+      if (isNew) await forget(p);
+    };
+    await learn(p, said);
+    drawList();
+    if (finding || $('guesses').hidden) status.textContent = p.takes.length < 2 ? 'Learned it. Record it once more under Teach, so I know it better.' : 'Learned it.';
+    finding = false; // hearing the phrase tells the family
+  }
+  await speak(p, button);
+}
+/** A phrase, with a button to listen to it before it goes into the call. */
+function phraseRow(p: Phrase) {
+  const card = el('button', { className: 'card', lang: p.lang });
+  card.append(picture(p.pic), el('span', { textContent: p.text }));
+  card.onclick = () => choose(card, p);
+  const listen = el('button', { className: 'listen', ariaLabel: `Listen first: ${p.text}`, innerHTML: icon('sound') });
+  listen.onclick = () => speak(p, listen, status, true);
+  const row = el('div', { className: 'guess' });
+  row.append(card, listen);
+  return row;
+}
+function pictureTile(pic: string | undefined, text: string) {
+  const tile = el('button', { lang: langMenu.value });
+  tile.append(picture(pic), el('span', { textContent: text }));
+  return tile;
+}
 function drawBoard() {
   $('hold').textContent = words().hold;
-  $('hold').lang = $('ask').lang = $('none').lang = langMenu.value;
+  for (const id of ['hold', 'ask', 'none', 'about', 'topic-name']) $(id).lang = langMenu.value;
+  $('about').textContent = words().about;
   $('hold-en').hidden = langMenu.value === 'en-IN';
   $('ask').textContent = words().ask;
   $('none').textContent = words().none;
   $('intro').hidden = phrases.filter((p) => p.takes.length).length >= 2;
   $('board').replaceChildren(...inLanguage().map((p) => {
-    const tile = el('button', { lang: p.lang });
-    tile.append(picture(p.pic), el('span', { textContent: p.text }));
-    tile.onclick = () => speak(p, tile);
+    const tile = pictureTile(p.pic, p.text);
+    tile.onclick = () => choose(tile, p);
     return tile;
   }));
 }
 
-// ---- When every guess is wrong, they or the family can say what was meant ----
+// ---- When every guess is wrong, only they know what they meant, so they find it themselves: ----
+// one of their phrases, or a topic and then an idea for it
 $('none').onclick = async () => {
-  await undo?.();
+  const before = undo;
   undo = undefined;
+  await before?.();
   drawAll();
-  await askWhatItWas();
+  findWords();
 };
-async function askWhatItWas() {
-  show('tell');
+function findWords() {
+  $<HTMLDetailsElement>('tell').open = false;
   $<HTMLInputElement>('tell-text').value = '';
-  asking = !!call?.hasCompany();
-  status.textContent = asking ? 'I asked your family what you meant. You can also type it here, or hold the button and say it again.' : '';
-  if (asking) await call?.ask(langMenu.value);
+  $('topics').replaceChildren(...TOPICS.map((topic, i) => {
+    const tile = pictureTile(topic.pic, words().topics[i]);
+    tile.onclick = () => suggest(i);
+    return tile;
+  }));
+  drawBoard();
+  show('find');
+  finding = !!call?.hasCompany();
+  status.textContent = finding ? "Your family can see that you're finding the words." : '';
+  if (finding) void call?.finding('');
 }
-function familySays(text: string) {
-  if (!attempt) return;
-  asking = false;
-  status.textContent = '';
-  $('meant-text').textContent = text;
-  show('meant');
+/** Phrases about one topic, the closest in sound first. "More ideas" adds new ones from Sarvam. */
+async function suggest(i: number, more = false) {
+  const topic = TOPICS[i], usual = words().usual[i], lang = langMenu.value, said = attempt;
+  if (!more) {
+    seen.clear();
+    if (call?.hasCompany()) { finding = true; void call.finding(topic.id); }
+  }
+  const mine = usual.filter((text) => !seen.has(text));
+  $<HTMLButtonElement>('more').disabled = true;
+  status.textContent = 'Thinking...';
+  const texts = await Promise.race([
+    post<{ phrases: string[] }>('/api/ideas', { lang, topic: topic.id, heard: said?.heard ?? '', phrases: mine, more }).then((r) => r.phrases, () => mine),
+    new Promise<string[]>((done) => setTimeout(done, 5000, mine)), // slow? ours will do, in any order
+  ]);
+  $<HTMLButtonElement>('more').disabled = false;
+  if (attempt !== said || $(more ? 'suggested' : 'find').hidden) return; // they went back, or spoke again
+  const fresh = texts.filter((text) => !seen.has(text)).slice(0, 6);
+  status.textContent = fresh.length ? '' : 'No more ideas right now. Try another topic.';
+  if (!fresh.length && more) return;
+  fresh.forEach((text) => seen.add(text));
+  $('topic-name').textContent = words().topics[i];
+  $('ideas').replaceChildren(...fresh.map((text) => {
+    const known = inLanguage().find((p) => p.text === text);
+    if (known) return phraseRow(known);
+    const pic = topic.pics[usual.indexOf(text)] ?? guessPicture(text);
+    return phraseRow({ ...newPhrase(text, lang), pic: pic === 'say' ? topic.pic : pic });
+  }));
+  $('more').onclick = () => suggest(i, true);
+  show('suggested');
+  $('suggested').scrollIntoView({ block: 'nearest' });
 }
-async function itMeant(text: string) {
-  const said = attempt;
-  if (!said) return;
+const seen = new Set<string>(); // ideas already shown for this topic
+$('other-topics').onclick = findWords;
+$('tell-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const typed = $<HTMLInputElement>('tell-text').value.trim(), said = attempt;
+  if (!typed || !said) return;
+  const text = await inTheirLetters(typed);
   startOver();
   let p = inLanguage().find((x) => x.text === text);
   if (!p) phrases.push(p = newPhrase(text, langMenu.value));
@@ -219,13 +302,6 @@ async function itMeant(text: string) {
   drawAll();
   status.textContent = p.takes.length < 2 ? 'Learned it. Record it once more under Teach, so I know it better.' : 'Learned it.';
   await speak(p, $('board').children[inLanguage().indexOf(p)] as HTMLElement);
-}
-$('no').onclick = askWhatItWas;
-$('yes').onclick = () => itMeant($('meant-text').textContent!);
-$('tell').onsubmit = async (e) => {
-  e.preventDefault();
-  const text = $<HTMLInputElement>('tell-text').value.trim();
-  if (text) await itMeant(await inTheirLetters(text));
 };
 /** "chashma de do" -> "चश्मा दे दो". If that fails, keep it as typed. */
 const inTheirLetters = (text: string) => translate(text, langMenu.value, langMenu.value).catch(() => text);
@@ -240,27 +316,7 @@ holdToRecord($('mic'), status, async (audio) => {
   });
   attempt = { take: result.take, heard: result.heard };
   status.textContent = result.sure ? '' : "I'm not sure. It may be none of these.";
-  cards.replaceChildren(...result.guesses.map(({ index }) => {
-    const phrase = known[index];
-    const card = el('button', { className: 'card', lang: phrase.lang });
-    card.append(picture(phrase.pic), el('span', { textContent: phrase.text }));
-    card.onclick = async () => {
-      if (!card.classList.contains('sent')) { // every tap teaches; tapping another card moves the lesson there
-        for (const c of cards.querySelectorAll('.card')) c.classList.toggle('sent', c === card);
-        const before = undo;
-        undo = () => unlearn(phrase, result);
-        await before?.();
-        await learn(phrase, result);
-        drawAll();
-      }
-      await speak(phrase, card);
-    };
-    const listen = el('button', { className: 'listen', ariaLabel: `Listen first: ${phrase.text}`, innerHTML: icon('sound') });
-    listen.onclick = () => speak(phrase, listen, status, true);
-    const row = el('div', { className: 'guess' });
-    row.append(card, listen);
-    return row;
-  }));
+  cards.replaceChildren(...result.guesses.map(({ index }) => phraseRow(known[index])));
   show('guesses');
 });
 
@@ -271,18 +327,17 @@ startButton.onclick = async () => {
   startButton.disabled = true;
   callStatus.textContent = 'Starting...';
   try {
-    const { stream } = await openMic().catch(() => { throw new Error('Please allow the microphone, then try again.'); });
+    const { stream, ctx } = await openMic().catch(() => { throw new Error('Please allow the microphone, then try again.'); });
     const { startCall } = await import('./call');
     call = await startCall({
-      mic: stream.getAudioTracks()[0],
+      mic: stream.getAudioTracks()[0], ctx,
       onStatus: (t) => {
         callStatus.textContent = t;
         const joined = !!call?.hasCompany();
         if (joined && !$('callbar').classList.contains('joined')) status.textContent = "Just talk, they can hear you. Hold the button only when they don't understand.";
         $('callbar').classList.toggle('joined', joined);
       },
-      onMeant: familySays,
-      onEnd: (why) => { call = undefined; asking = false; callStatus.textContent = why; $('in-call').hidden = true; startButton.hidden = false; $('callbar').classList.remove('joined'); },
+      onEnd: (why) => { call = undefined; finding = false; callStatus.textContent = why; $('in-call').hidden = true; startButton.hidden = false; $('callbar').classList.remove('joined'); },
     });
     $<HTMLInputElement>('link').value = callLink();
     startButton.hidden = true; $('in-call').hidden = false;
@@ -325,8 +380,7 @@ function drawList() {
     const bin = el('button', { className: 'bin', ariaLabel: `Delete ${p.text}`, innerHTML: icon('bin') });
     bin.onclick = async () => {
       if (!confirm(`Delete "${p.text}" and its recordings?`)) return;
-      phrases = phrases.filter((x) => x !== p);
-      await store('readwrite', (s) => s.delete(p.id));
+      await forget(p);
       drawAll();
     };
     li.append(pick, el('span', { className: 'text', textContent: p.text, lang: p.lang }), bin, rec);

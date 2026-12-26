@@ -8,25 +8,25 @@ export interface Phrase { text: string; lang: string; pic?: string } // pic: the
 interface Options {
   code?: string; // leave out to start a new call
   mic: MediaStreamTrack;
+  ctx?: AudioContext; // only for the person who sends the clear voice
   onStatus: (text: string) => void;
   onPhrase?: (p: Phrase) => void;
-  onAsk?: (lang: string | null) => void; // they want help with a phrase, or no longer do
-  onMeant?: (text: string) => void; // the family's answer
+  onFinding?: (topic: string | null) => void; // they're looking for the right words, about this topic if they picked one, or stopped
   onEnd: (why: string) => void;
 }
 export type Call = Awaited<ReturnType<typeof startCall>>;
 
-export async function startCall({ code, mic, onStatus, onPhrase, onAsk, onMeant, onEnd }: Options) {
+export async function startCall({ code, mic, ctx, onStatus, onPhrase, onFinding, onEnd }: Options) {
   const pass = await post<{ url: string; token: string; room: string }>('/api/call', { room: code ?? null });
 
   const room = new Room();
   const voice = mic.clone(); // so the call can be muted without stopping the recorder
   const speakers = new Set<HTMLMediaElement>(), clearSpeakers = new Set<HTMLMediaElement>();
   let clearMuted = false;
-  let met = false, ended = false, clock = 0, alone = 0, since = 0, clear: { ctx: AudioContext; out: MediaStreamAudioDestinationNode } | undefined;
+  let met = false, ended = false, clock = 0, alone = 0, since = 0, clear = ctx?.createMediaStreamDestination();
   let playing: AudioBufferSourceNode | undefined;
 
-  const send = (topic: 'phrase' | 'ask' | 'meant', body: Partial<Phrase>) =>
+  const send = (topic: 'phrase' | 'finding', body: Partial<Phrase> | { about: string | null }) =>
     room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(body)), { reliable: true, topic });
 
   function finish(why: string) {
@@ -50,7 +50,10 @@ export async function startCall({ code, mic, onStatus, onPhrase, onAsk, onMeant,
     }
     met = true;
     since ||= Date.now(); // keeps counting through a reconnection
-    const tick = () => { const s = Math.floor((Date.now() - since) / 1000); onStatus(`On a call, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); };
+    const tick = () => {
+      if (!room.canPlaybackAudio) return onStatus('Tap here to hear them');
+      const s = Math.floor((Date.now() - since) / 1000); onStatus(`On a call, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+    };
     tick();
     clock = window.setInterval(tick, 1000);
   }
@@ -64,15 +67,18 @@ export async function startCall({ code, mic, onStatus, onPhrase, onAsk, onMeant,
     })
     .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((s) => { speakers.delete(s); clearSpeakers.delete(s); s.remove(); }))
     .on(RoomEvent.ParticipantConnected, refresh)
-    .on(RoomEvent.ParticipantDisconnected, () => { onAsk?.(null); refresh(); })
+    .on(RoomEvent.ParticipantDisconnected, () => { onFinding?.(null); refresh(); })
     .on(RoomEvent.Reconnecting, () => { clearInterval(clock); onStatus('Connection lost. Reconnecting...'); })
     .on(RoomEvent.Reconnected, refresh)
+    .on(RoomEvent.AudioPlaybackStatusChanged, () => { // some browsers only start sound from a tap
+      if (!room.canPlaybackAudio) document.addEventListener('pointerdown', () => void room.startAudio(), { once: true });
+      refresh();
+    })
     .on(RoomEvent.DataReceived, (data, _from, _kind, topic) => {
       try {
-        const { text, lang, pic } = JSON.parse(new TextDecoder().decode(data));
+        const { text, lang, pic, about } = JSON.parse(new TextDecoder().decode(data));
         const said = typeof text === 'string' ? text.trim().slice(0, 200) : '';
-        if (topic === 'ask') onAsk?.(typeof lang === 'string' ? lang : null);
-        else if (topic === 'meant' && said) onMeant?.(said);
+        if (topic === 'finding') onFinding?.(typeof about === 'string' ? about : null);
         else if (topic === 'phrase' && said && typeof lang === 'string') onPhrase?.({ text: said, lang, pic: typeof pic === 'string' ? pic : undefined });
       } catch { /* not a message we know, ignore it */ }
     })
@@ -83,6 +89,8 @@ export async function startCall({ code, mic, onStatus, onPhrase, onAsk, onMeant,
     if (room.remoteParticipants.size > 1) throw new Error('Third person');
     await room.startAudio();
     await room.localParticipant.publishTrack(voice, { source: Track.Source.Microphone });
+    // Sent from the start, silent until used, so the other phone gets it while their tap on Join still counts
+    if (clear) await room.localParticipant.publishTrack(clear.stream.getAudioTracks()[0], { source: Track.Source.ScreenShareAudio, name: 'clear-voice', dtx: false });
   } catch (e) {
     ended = true;
     voice.stop();
@@ -96,26 +104,22 @@ export async function startCall({ code, mic, onStatus, onPhrase, onAsk, onMeant,
     code: pass.room,
     hangUp: () => finish('Call ended.'),
     hasCompany: () => room.remoteParticipants.size > 0,
-    /** Ask the family what was meant. No language means never mind. */
-    ask: (lang?: string) => send('ask', { lang }),
-    meant: (text: string) => send('meant', { text }),
+    /** Tell the family they're finding the right words. The topic can be empty; null means they stopped. */
+    finding: (about: string | null) => send('finding', { about }),
     /** Turn the other person down, so they aren't recorded while someone holds the button. */
     quiet(on: boolean) { speakers.forEach((s) => { s.volume = on ? 0.1 : 1; }); },
     /** For family who hear it in their own language instead. */
     muteClear(on: boolean) { clearMuted = on; clearSpeakers.forEach((s) => { s.muted = on; }); },
     /** Play a clear voice here. Unless it's just for them, also play it into the call and show the words on the other screen. */
-    async say(phrase: Phrase, wav: ArrayBuffer, ctx: AudioContext, justForThem = false) {
-      if (!clear && !justForThem) {
-        clear = { ctx, out: ctx.createMediaStreamDestination() };
-        await room.localParticipant.publishTrack(clear.out.stream.getAudioTracks()[0], { source: Track.Source.ScreenShareAudio, name: 'clear-voice', dtx: false });
-      }
+    async say(phrase: Phrase, wav: ArrayBuffer, justForThem = false) {
+      if (!ctx || !clear) return;
       const sound = await ctx.decodeAudioData(wav);
       await ctx.resume();
       if (!justForThem) await send('phrase', phrase);
       playing?.stop();
       const src = playing = ctx.createBufferSource();
       src.buffer = sound;
-      if (!justForThem) src.connect(clear!.out);
+      if (!justForThem) src.connect(clear);
       src.connect(ctx.destination);
       voice.enabled = false; // or their microphone would pick it up and the family would hear it twice
       src.onended = () => { if (playing === src) { playing = undefined; voice.enabled = true; } };

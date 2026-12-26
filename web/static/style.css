@@ -53,9 +53,9 @@ nav [aria-pressed=true] { background: var(--ink); color: #fff; }
 #status { min-height: 1.4em; margin-top: 8px; }
 .answers { padding-bottom: 28px; } .answers h2 { margin-bottom: 14px; }
 
-#board { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-#board button { flex-direction: column; justify-content: start; gap: 10px; padding: 16px 12px 14px; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
-#board .pic { width: min(104px, 80%); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.tiles button { flex-direction: column; justify-content: start; gap: 10px; padding: 16px 12px 14px; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
+.tiles .pic { width: min(104px, 80%); }
 .guess { display: flex; gap: 8px; margin-bottom: 10px; }
 .card { flex: 1; min-width: 0; justify-content: start; gap: 16px; padding: 12px 16px 12px 12px; font-size: 27px; line-height: 1.2; text-align: left; overflow-wrap: anywhere; }
 .card .pic { width: 84px; flex: none; }
@@ -64,9 +64,8 @@ nav [aria-pressed=true] { background: var(--ink); color: #fff; }
 .saying .pic { animation: say .5s ease-in-out infinite alternate; }
 @keyframes say { to { transform: rotate(-4deg) scale(1.06); } }
 [aria-busy=true] .pic, [aria-busy=true] > svg { opacity: .4; }
-#tell { margin-bottom: 12px; } #tell label, #asked label { display: block; font-size: 25px; font-weight: 700; margin-bottom: 10px; } #tell p { margin-top: 8px; }
-.meant-text { margin-bottom: 12px; padding: 24px 16px; border-radius: var(--round); background: #fff; font-size: 32px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-#meant { margin-bottom: 12px; } #back { margin: 10px 0 0; }
+#find, #guesses, #suggested { margin-bottom: 28px; } #tell { margin-top: 20px; } summary { padding: 12px 0; font-weight: 650; cursor: pointer; }
+#back { margin: 10px 0 0; }
 
 .callbar { position: sticky; bottom: 0; margin: 0 -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--yellow); border-top: 3px solid var(--ink); display: grid; gap: 8px; }
 .callbar > button { width: 100%; min-height: 60px; font-size: 22px; }
@@ -100,7 +99,8 @@ dialog::backdrop { background: #1a1710b3; }
 #said { flex: 1; padding: 24px 0; } #said > div { padding: 6px 4px; font-size: 22px; overflow-wrap: anywhere; } #said .pic, #said small { display: none; }
 #said > div:first-child { margin-bottom: 14px; padding: 24px 20px; border-radius: 18px; background: #fff; font-size: 46px; font-weight: 800; line-height: 1.2; }
 #said > div:first-child .pic { display: block; width: 120px; margin-bottom: 12px; } #said > div:first-child small { display: block; margin-top: 10px; font-size: 22px; font-weight: 500; }
-#asked { margin-bottom: 20px; padding: 18px; border-radius: 18px; background: #fff; display: grid; gap: 12px; } #asked label { margin: 0; } #asked input { background: #f1eee4; font-size: 23px; } #asked #dont-know { background: #f1eee4; }
+#finding { margin: 24px 0 0; padding: 18px; border-radius: 18px; background: var(--ink); color: #fff; display: flex; align-items: center; gap: 18px; } #finding p { margin-top: 6px; }
+#finding-pic { flex: none; width: 88px; padding: 6px; border-radius: 12px; background: #fff; }
 #hear { font-weight: 650; display: flex; align-items: center; justify-content: space-between; gap: 12px; } #hear select { flex: 1; max-width: 260px; }
 
 @media (max-width: 374px) { h1 { font-size: 31px; white-space: nowrap; } nav button { padding: 8px 12px; } }
@@ -115,7 +115,7 @@ dialog::backdrop { background: #1a1710b3; }
   #talk { display: grid; grid-template-columns: 380px 1fr; grid-template-rows: auto 1fr; column-gap: 64px; }
   .answers { grid-column: 2; grid-row: 1 / 3; padding-top: 40px; }
   .callbar { position: static; margin: 0 0 32px; padding: 20px 0 0; align-self: start; }
-  #board { grid-template-columns: repeat(3, 1fr); gap: 16px; } #board .pic { width: 124px; } #board button { padding: 24px 12px 20px; font-size: 25px; }
+  .tiles { grid-template-columns: repeat(3, 1fr); gap: 16px; } .tiles .pic { width: 124px; } .tiles button { padding: 24px 12px 20px; font-size: 25px; }
   .card { font-size: 32px; } .card .pic { width: 104px; } .listen { width: 80px; }
   .speak, .how { padding-top: 40px; }
   #teach { display: grid; grid-template-columns: 380px 1fr; grid-template-rows: auto 1fr; column-gap: 64px; } #list { grid-column: 2; grid-row: 1 / 3; padding-top: 40px; }

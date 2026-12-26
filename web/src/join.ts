@@ -1,11 +1,12 @@
 // The family's page: open the link, tap Join, talk. Nothing to install.
 import { startCall, type Call, type Phrase } from './call';
+import { TOPICS } from './languages';
 import { $, el, languageOptions, picture, post, translate } from './shared';
 
 const join = $<HTMLButtonElement>('join'), leave = $('leave'), status = $('status'), said = $('said');
-const asked = $<HTMLFormElement>('asked'), answer = $<HTMLInputElement>('answer'), hearIn = $<HTMLSelectElement>('hear-in');
+const finding = $('finding'), hearIn = $<HTMLSelectElement>('hear-in');
 const code = location.hash.slice(1);
-let call: Call | undefined, speaker: AudioContext | undefined, latest = 0, theirLang = '';
+let call: Call | undefined, speaker: AudioContext | undefined, latest = 0;
 
 hearIn.append(...languageOptions());
 hearIn.value = localStorage.hearIn ?? '';
@@ -29,7 +30,7 @@ join.onclick = async () => {
     return;
   }
   const done = (why: string) => {
-    asked.hidden = true;
+    finding.hidden = true;
     mic?.getTracks().forEach((t) => t.stop());
     call = undefined;
     status.textContent = why;
@@ -40,14 +41,13 @@ join.onclick = async () => {
     call = await startCall({
       code, mic: mic.getAudioTracks()[0], onEnd: done, onPhrase: hear,
       onStatus: (t) => { status.textContent = t; },
-      onAsk: (lang) => {
-        asked.hidden = !lang;
-        if (!lang) return;
-        theirLang = lang;
-        answer.value = '';
-        answer.lang = hearIn.value || lang;
-        answer.placeholder = `Type it in ${new Intl.DisplayNames('en', { type: 'language' }).of(answer.lang.split('-')[0])}`;
-        asked.scrollIntoView({ block: 'center' });
+      onFinding: (id) => {
+        finding.hidden = id === null;
+        if (id === null) return;
+        $('hint').hidden = true;
+        const topic = TOPICS.find((t) => t.id === id);
+        $('finding-pic').replaceChildren(picture(topic?.pic));
+        $('finding-about').textContent = topic ? `It's about ${topic.english}. You can help by asking something they can answer with yes or no.` : 'One moment, please.';
       },
     });
     call.muteClear(!!hearIn.value);
@@ -60,7 +60,7 @@ async function hear({ text, lang, pic }: Phrase) {
   const turn = ++latest, to = hearIn.value;
   const other = !!to && to !== lang;
   call?.muteClear(other);
-  asked.hidden = $('hint').hidden = true;
+  finding.hidden = $('hint').hidden = true;
   const words = el('span', { textContent: text, lang });
   const card = el('div', {});
   if (pic) card.append(picture(pic));
@@ -92,12 +92,4 @@ async function say(text: string, lang: string, turn: number) {
   playing.start();
 }
 
-asked.onsubmit = async (e) => {
-  e.preventDefault();
-  const text = answer.value.trim();
-  if (!text) return;
-  asked.hidden = true;
-  await call?.meant(await translate(text, answer.lang, theirLang).catch(() => text));
-};
-$('dont-know').onclick = () => { asked.hidden = true; };
 leave.onclick = () => call?.hangUp();

@@ -173,3 +173,45 @@ def test_hindi_typed_in_english_letters_is_fixed_first(client, translator):
 def test_translate_refuses_an_unknown_language(client, translator):
     assert client.post("/api/translate", json={"text": "chai", "lang": "hi-IN", "to": "xx"}).status_code == 422
     assert not translator
+
+
+def answer(monkeypatch, content):
+    class Completions:
+        async def completions_v2(self, **options):
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+    monkeypatch.setattr(sarvam, "_client", lambda: SimpleNamespace(chat=Completions()))
+
+
+def ideas(client, **extra):
+    body = {"lang": "hi-IN", "topic": "rest", "heard": "हंबल ले लो", "phrases": ["सोना है", "कंबल दे दो"], **extra}
+    return client.post("/api/ideas", json=body)
+
+
+@pytest.fixture
+def ranks_blanket_first(monkeypatch):
+    async def guess(heard, phrases):
+        return [1.0 if "कंबल" in text else 0.1 for text, _ in phrases], 0.5
+
+    monkeypatch.setattr(sarvam, "guess", guess)
+
+
+def test_closest_sounding_phrase_comes_first(client, ranks_blanket_first):
+    assert ideas(client).json() == {"phrases": ["कंबल दे दो", "सोना है"]}
+
+
+def test_more_ideas_are_cleaned_up(client, ranks_blanket_first, monkeypatch):
+    answer(monkeypatch, '```json\n["ठंड लग रही है।", "सोना है", "a blanket", "कंबल"]\n```')
+    assert ideas(client, more=True).json() == {"phrases": ["कंबल दे दो", "सोना है", "ठंड लग रही है"]}
+
+
+def test_ideas_still_come_without_prism(client, monkeypatch):
+    async def down(heard, phrases):
+        raise TimeoutError
+
+    monkeypatch.setattr(sarvam, "guess", down)
+    assert ideas(client).json() == {"phrases": ["सोना है", "कंबल दे दो"]}
+
+
+def test_ideas_need_a_known_topic(client):
+    assert ideas(client, topic="politics").status_code == 422

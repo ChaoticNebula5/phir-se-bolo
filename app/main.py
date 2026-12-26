@@ -18,9 +18,13 @@ from sarvamai.core.api_error import ApiError
 
 from . import calls, match, sarvam
 
-log = logging.getLogger("uvicorn.error")
-if os.environ.get("VERCEL"):
-    logging.basicConfig(level=logging.INFO)  # there is no uvicorn there to set this up
+log = logging.getLogger("phir-se-bolo")
+log.setLevel(logging.INFO)
+logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per Sarvam call hides our own
+_out = logging.StreamHandler()
+_out.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
+log.addHandler(_out)
+log.propagate = False
 MAX_BODY = 6_000_000
 CALLS_PER_MINUTE = 60
 
@@ -59,6 +63,24 @@ class Speech(BaseModel):
 
 class Words(Speech):
     to: Lang
+
+
+TOPICS = {
+    "food": "food and drink",
+    "pain": "pain and illness",
+    "bath": "bathroom, washing and clothes",
+    "people": "family, visits and phone calls",
+    "home": "things at home, like the fan, TV, light, glasses, doors",
+    "rest": "sleep, rest, feeling cold or hot",
+}
+
+
+class Ideas(BaseModel):
+    lang: Lang
+    topic: Literal[*TOPICS]
+    heard: Heard
+    phrases: Annotated[list[Text], Field(max_length=40)]  # the app's own for this topic
+    more: bool = False  # also think of new ones
 
 
 class Call(BaseModel):
@@ -164,6 +186,19 @@ async def say(s: Speech):
 async def translate(w: Words):
     """For family who speak another language, or who type in English letters."""
     return {"text": (await sarvam.translate(w.text, w.lang, w.to)).strip()[:200] or w.text}
+
+
+@app.post("/api/ideas")
+async def ideas(i: Ideas):
+    """Every guess was wrong and they picked a topic: phrases about it, the closest in sound first."""
+    phrases = i.phrases + (await sarvam.needs(TOPICS[i.topic], i.lang) if i.more else [])
+    phrases = list(dict.fromkeys(phrases))[:40]
+    if i.heard and len(phrases) > 1:
+        try:
+            phrases = await sarvam.closest(i.heard, phrases)
+        except Exception as e:
+            log.warning("Prism unavailable: %s", type(e).__name__)  # any order is still useful
+    return {"phrases": phrases}
 
 
 @app.post("/api/call")

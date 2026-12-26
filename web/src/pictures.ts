@@ -55,8 +55,8 @@ export const draw = (id: string) => `<svg viewBox="0 0 96 96" aria-hidden="true"
 
 // A first guess from the words, so a new phrase rarely starts without a picture. They can always change it.
 const WORDS: [string, RegExp][] = [
-  ['tea', /चाय|चहा|\btea\b/i], ['water', /पानी|पाणी|\bwater\b/i], ['medicine', /दवा|गोली|औषध|medicine|tablet/i], ['pain', /दर्द|दुख|\bhurts?\b|\bpain\b/i],
-  ['food', /खाना|रोटी|भूख|जेवण|\bfood\b|hungry|\beat\b/i], ['fan', /पंखा|\bfan\b/i], ['tv', /टीवी|\btv\b/i], ['light', /लाइट|बत्ती|\blight\b/i], ['glasses', /चश्मा|चश्मे|glasses/i],
-  ['bath', /बाथरूम|नहा|टॉयलेट|bath|toilet/i], ['bed', /नींद|सोना|सोने|\bsleep/i], ['phone', /फ़ोन|फोन|\bphone\b/i], ['diya', /पूजा|मंदिर|pray|temple/i], ['love', /याद|प्यार|\bmiss\b|\blove\b/i], ['come', /आओ|आना|\bcom(e|ing)\b/i],
+  ['tea', /चाय|चहा|\btea\b/i], ['water', /पानी|पाणी|\bwater\b/i], ['medicine', /दवा|गोली|औषध|medicine|tablet/i], ['pain', /दर्द|दुख|बुखार|fever|\bhurts?\b|\bpain\b/i],
+  ['food', /खाना|रोटी|दाल|फल|भूख|जेवण|\bfood\b|roti|\brice\b|fruit|hungry|\beat\b/i], ['fan', /पंखा|\bfan\b/i], ['tv', /टीवी|\btv\b/i], ['light', /लाइट|बत्ती|\blight\b/i], ['glasses', /चश्मा|चश्मे|glasses/i],
+  ['bath', /बाथरूम|नहा|टॉयलेट|साबुन|तौलिया|soap|towel|bath|toilet/i], ['bed', /नींद|सोना|सोने|तकिया|pillow|\bsleep/i], ['phone', /फ़ोन|फोन|\bphone\b/i], ['diya', /पूजा|मंदिर|pray|temple/i], ['love', /याद|प्यार|\bmiss\b|\blove\b/i], ['come', /आओ|आना|\bcom(e|ing)\b/i],
 ];
 export const guessPicture = (text: string) => WORDS.find(([, words]) => words.test(text))?.[0] ?? 'say';

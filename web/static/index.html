@@ -41,21 +41,24 @@
       <div id="cards"></div>
       <button id="none" class="line"></button>
     </div>
-    <form id="tell" hidden>
-      <label for="tell-text">What did you want to say?</label>
-      <div class="pair"><input id="tell-text" maxlength="200" autocomplete="off"><button class="dark">Save</button></div>
-      <p>I'll remember how you just said it.</p>
-    </form>
-    <div id="meant" hidden>
-      <h2>Your family thinks you meant:</h2>
-      <p class="meant-text" id="meant-text"></p>
-      <div class="pair"><button id="yes" class="go">Yes</button><button id="no">No</button></div>
+    <div id="find" hidden>
+      <h2 id="about"></h2>
+      <div id="topics" class="tiles"></div>
     </div>
-    <button id="back" class="line" hidden>Show all phrases</button>
+    <div id="suggested" hidden>
+      <h2 id="topic-name"></h2>
+      <div id="ideas"></div>
+      <div class="pair"><button id="more">More ideas</button><button id="other-topics">Other topics</button></div>
+    </div>
     <div id="all">
       <h2>Or tap a phrase</h2>
-      <div id="board"></div>
+      <div id="board" class="tiles"></div>
     </div>
+    <details id="tell" hidden>
+      <summary>Someone with them can type it</summary>
+      <form id="tell-form" class="pair"><input id="tell-text" maxlength="200" autocomplete="off" aria-label="What they wanted to say"><button class="dark">Save</button></form>
+    </details>
+    <button id="back" class="line" hidden>Go back</button>
   </section>
 
   <section id="callbar" class="callbar" aria-label="Call">

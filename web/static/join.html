@@ -16,13 +16,11 @@
     <h2>Someone in your family wants to talk to you.</h2>
     <p>You'll hear them as usual. When something is hard to understand, they can send it again in a clear voice, with the words on this screen.</p>
   </div>
+  <div id="finding" role="status" hidden>
+    <div id="finding-pic"></div>
+    <div><h2>They're finding the right words</h2><p id="finding-about"></p></div>
+  </div>
   <div id="said" aria-live="polite"></div>
-  <form id="asked" hidden>
-    <label for="answer">What did they mean?</label>
-    <p>Ask them, then type it here. The app will learn how they say it.</p>
-    <input id="answer" maxlength="200" autocomplete="off">
-    <div class="pair"><button class="go">Send</button><button type="button" id="dont-know">I don't know</button></div>
-  </form>
   <section class="callbar" aria-label="Call">
     <label id="hear">Clear voice in <select id="hear-in"><option value="">their language</option></select></label>
     <button id="join" class="go">Join the call</button>
