@@ -63,10 +63,10 @@ uv run --env-file .env python -m scripts.simulate
 
 ## Tasks
 
-Tasks 4, 5 and 6 can be done in parallel now. Tasks 1 and 3 each need a team decision first.
+Tasks 4, 5 and 6 can be done in parallel now. Task 1 is in progress. Task 3 needs a team decision first.
 
 ### 1. Live call between two phones (most important)
-**Owner:** _open_ · **Blocked by:** decision A
+**Owner:** Dhruv · **Uses:** LiveKit Cloud
 
 - The caller starts a call and shares a link. The family member opens it in a browser with nothing to install.
 - Both hear each other. When a card is tapped, the clear voice plays into the call and the text appears on the other screen.
@@ -132,14 +132,15 @@ Agents: don't choose these yourself. Ask the team.
 
 | | Decision | Options |
 |---|---|---|
-| A | How to connect the call | **LiveKit:** more reliable across networks, needs an account and keys. **Direct WebRTC:** no account for a basic version, but can fail on some mobile networks |
-| B | Where to host | Must run Python and stay awake during judging. If we choose direct WebRTC, it also needs WebSocket support |
+| B | Where to host | Must run Python and stay awake during judging |
+
+Decided: calls use LiveKit Cloud. Its secret stays on the server, and the free plan stops new calls once the monthly minutes run out, so keep some for judging.
 
 ## Timeline
 
 | Day | Aim |
 |---|---|
-| 26 Dec | Decide A and B. Live call working on two phones |
+| 26 Dec | Decide B. Live call working on two phones |
 | 27 Dec | Public link. Translation |
 | 28 Dec | Languages, real voice tests, fixes |
 | 29 Dec | No new features after noon. Demo video, README, submit by 8 PM |
