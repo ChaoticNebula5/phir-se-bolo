@@ -28,7 +28,10 @@
   <section class="speak" aria-label="Speak">
     <div id="intro" hidden>
       <p>Voice calls for people whose speech is hard to understand. Teach it how they say a phrase, and their family hears it said clearly.</p>
-      <button id="start" class="dark">Teach it a phrase</button>
+      <div class="pair">
+        <button id="start" class="dark">Teach it a phrase</button>
+        <button id="try-example">Try an example</button>
+      </div>
     </div>
     <button id="mic" aria-describedby="hold-en"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
     <p class="hold"><b id="hold"></b><span id="hold-en">Hold and speak</span></p>
@@ -78,10 +81,16 @@
     <p>Record each phrase twice, said the way they normally say it. Two phrases are enough to start.</p>
     <label>They speak <select id="lang"></select></label>
     <form id="add"><label for="new">Add something they say often</label><div class="pair"><input id="new" maxlength="200" autocomplete="off" placeholder="chashma de do"><button class="dark">Add</button></div></form>
+    <div class="pair">
+      <button id="save-copy">Save a copy</button>
+      <button id="open-copy">Open a copy</button>
+    </div>
+    <input id="copy-file" type="file" accept=".json,application/json" hidden aria-label="Choose a copy">
+    <p>A copy holds their phrases, how they sound, and any photos. Share it only with family.</p>
     <p id="teach-status" role="status"></p>
   </section>
   <ul id="list"></ul>
-  <p class="fine">What it learns and any photos stay on this device. Recordings and phrases go to our server and Sarvam to work out each guess, and our server doesn't keep them.</p>
+  <p class="fine">What it learns and any photos stay on this device unless you share a copy. Recordings and phrases go to our server and Sarvam to work out each guess, and our server doesn't keep them.</p>
 </main>
 
 <dialog id="pics" aria-labelledby="pics-title">

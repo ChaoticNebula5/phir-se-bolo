@@ -6,6 +6,8 @@
 
 ![The first screen: a big microphone button and picture cards for everyday phrases](docs/images/home.png)
 
+Tap **Try an example** to hear a computer-made voice. Tap one of the three guesses to hear it clearly. No microphone permission needed, and the example doesn't change what the app has learned.
+
 1. Under **Teach**, record two or more phrases, twice each.
 2. Under **Talk**, tap **Call family** and open the link on another phone. Use earphones if both are in the same room.
 3. Hold the button, say a phrase and tap the right guess.
@@ -126,7 +128,7 @@ npm --prefix web run build
 uv run --env-file .env uvicorn app.main:app --port 8080
 ```
 
-Open http://localhost:8080. Record at least two phrases under **Teach**, then switch to **Talk**.
+Open http://localhost:8080. Try the example, or record at least two phrases under **Teach**, then switch to **Talk**.
 
 ### Calls
 
@@ -143,7 +145,9 @@ Tests: `uv run python -m pytest`. A full run in real browsers is in `tests/brows
 
 ## Privacy
 
-What the app learns (sound fingerprints and text, not the audio) is saved only in the browser on that device. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam. Photos never leave the device. During a call, live audio, the tapped phrases and the chosen topic pass through LiveKit. This app does not record calls or send LiveKit any names.
+What the app learns (sound fingerprints and text, not the audio) is saved in the browser on that device. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam. The app does not upload personal photos. During a call, live audio, the tapped phrases and the chosen topic pass through LiveKit. This app does not record calls or send LiveKit any names.
+
+To move what the app learned, use **Teach → Save a copy**, then **Teach → Open a copy** on the other device. A copy contains the phrases, how they sound, and any photos, so share it only with family. Opening a copy is local and merges phrases with the same language and text, retaining the last eight examples. An invalid copy changes nothing.
 
 ## Status
 

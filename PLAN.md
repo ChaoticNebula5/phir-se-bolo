@@ -86,7 +86,7 @@ Only Hindi and English in `web/src/languages.ts` have been checked. The other ni
 
 ### For an agent
 
-**A1. Try it in one tap, without a microphone** · Owner: _open_ · 27 Dec, most useful
+**A1. Try it in one tap, without a microphone** · Owner: _coding agent_ · 27 Dec · Implemented
 A visitor, such as a judge, must record two phrases before anything happens. Many will leave first.
 - On the first screen, next to "Teach it a phrase", add "Try an example".
 - It plays a short unclear recording, shows the three guesses, and lets them tap the right one to hear it clearly. It must work with no microphone permission.
@@ -94,7 +94,7 @@ A visitor, such as a judge, must record two phrases before anything happens. Man
 - Send it to the normal `/api/guess` and show the result with `phraseRow()` in `web/src/app.ts`. Leave `attempt` empty so nothing is learned, and don't save the example phrases.
 - **Done when** a private window goes from opening the site to hearing a clear phrase in two taps, and `tests/browser/test.mjs` covers it.
 
-**A2. Move what it learned to another phone** · Owner: _open_ · 27 Dec
+**A2. Move what it learned to another phone** · Owner: _coding agent_ · 27 Dec · Implemented; physical phone transfer still to try
 Everything taught is saved in one browser on one device (see [Where things are saved](#where-things-are-saved)). A family that teaches on a laptop can't use it on Dadi's phone.
 - Under Teach, add "Save a copy", which downloads one JSON file with the phrases, examples and pictures, and "Open a copy", which adds them.
 - When a phrase with the same language and text exists, join them and keep the last 8 examples.
@@ -254,6 +254,7 @@ The README explains the idea. This is the map for changing it.
 | `web/src/shared.ts` | Small helpers used by both pages |
 | `web/static/` | HTML and CSS. The `.js` files are built, so never edit or commit them |
 | `scripts/simulate.py` | Accuracy check with simulated speech |
+| `scripts/make_example.py` | Rebuild the bundled computer-voice example (`uv run --env-file .env python -m scripts.make_example`) |
 | `tests/` | Fast tests that never call Sarvam |
 | `tests/browser/` | The whole app in real browsers, against real Sarvam and LiveKit |
 
@@ -276,7 +277,7 @@ The README explains the idea. This is the map for changing it.
 | Chosen language, "Clear voice in" | `localStorage` | Same |
 | Recordings | Nowhere | Sent to our server and Sarvam for one answer |
 
-**So everyone who opens the site starts fresh.** They get the same first picture cards, which can be tapped straight away, but the app knows nobody's voice yet. This is on purpose: Dadi's recordings only help with Dadi's voice, and would make guesses worse for anyone else. A private window, another browser or another phone also starts fresh. A1 lets visitors try it without teaching, and A2 moves it to another phone.
+**So everyone who opens the site starts fresh.** They get the same first picture cards, which can be tapped straight away, but the app knows nobody's voice yet. This is on purpose: Dadi's recordings only help with Dadi's voice, and would make guesses worse for anyone else. A private window, another browser or another phone also starts fresh. **Try an example** works without teaching; **Save a copy** and **Open a copy** under Teach move phrases, examples, and photos without a server.
 
 If you change what is saved, keep old data working: people may already have phrases.
 
@@ -309,7 +310,7 @@ node tests/browser/test.mjs                                # http://localhost:80
 URL=https://phir-se-bolo.vercel.app node tests/browser/test.mjs   # the live site, after a push
 ```
 
-Screenshots land in `tmp/shots/`. Look at them.
+Screenshots land in `tmp/shots/`. Look at them. To check only the microphone-free example and phrase copies, run `node tests/browser/test.mjs --local-features-only`. It still uses Sarvam for guessing and speaking, but needs no LiveKit or fake microphone recordings.
 
 **After changing matching or phrases,** run the simulation and compare with the tables in the README:
 

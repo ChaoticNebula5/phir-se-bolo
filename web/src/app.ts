@@ -1,9 +1,10 @@
+import { type BackupPhrase, makeCopy, MAX_EXAMPLES, readCopy } from './backup';
 import type { Call } from './call';
 import { LANGUAGES, STARTER_PICTURES, TOPICS } from './languages';
 import { guessPicture, PICTURES } from './pictures';
 import { $, el, languageOptions, picture, post, translate } from './shared';
 
-interface Phrase { id: string; at: number; lang: string; text: string; takes: string[]; heard: string[]; pic?: string }
+interface Phrase extends BackupPhrase { id: string; at: number }
 interface Example { take: string; heard: string }
 interface Guess extends Example { sure: boolean; guesses: { index: number; chance: number }[] }
 
@@ -25,6 +26,52 @@ const store = <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReques
   q.onerror = () => no(q.error);
 });
 const save = (p: Phrase) => store('readwrite', (s) => s.put(p));
+const phraseKey = (p: BackupPhrase) => `${p.lang}:${p.text}`;
+async function mergeCopy(copy: BackupPhrase[]) {
+  // Read and write in one transaction. Keep the current UI untouched if the transaction aborts.
+  const merged = await new Promise<Phrase[]>((ok, no) => {
+    const tx = db.transaction('phrases', 'readwrite'), s = tx.objectStore('phrases'), all = s.getAll();
+    const updates = new Map<string, Phrase>();
+    tx.onabort = () => no(tx.error);
+    tx.oncomplete = () => ok([...updates.values()]);
+    all.onsuccess = () => {
+      const existing = new Map<string, Phrase[]>();
+      for (const p of (all.result as Phrase[]).sort((a, b) => a.at - b.at)) {
+        const key = phraseKey(p), group = existing.get(key);
+        if (group) group.push(p);
+        else existing.set(key, [p]);
+      }
+      const append = (p: Phrase, added: BackupPhrase) => {
+        p.takes = p.takes.concat(added.takes).slice(-MAX_EXAMPLES);
+        p.heard = p.heard.concat(added.heard).slice(-MAX_EXAMPLES);
+        if (added.pic && (!p.pic?.startsWith('data:image/') || added.pic.startsWith('data:image/'))) p.pic = added.pic;
+      };
+      for (const added of copy) {
+        const key = phraseKey(added);
+        let p = updates.get(key);
+        if (!p) {
+          const group = existing.get(key);
+          p = group ? group[0] : newPhrase(added.text, added.lang);
+          for (const duplicate of group?.slice(1) ?? []) { append(p, duplicate); s.delete(duplicate.id); }
+          updates.set(key, p);
+        }
+        append(p, added);
+      }
+      for (const p of updates.values()) s.put(p);
+    };
+  });
+  const byKey = new Map(merged.map((p) => [phraseKey(p), p]));
+  const added = new Set(merged);
+  phrases = phrases.filter((p) => {
+    const changed = byKey.get(phraseKey(p));
+    if (!changed) return true;
+    if (changed.id !== p.id) return false;
+    Object.assign(p, changed);
+    added.delete(changed);
+    return true;
+  });
+  for (const p of added) phrases.push(p);
+}
 function newPhrase(text: string, lang: string, at = Date.now()): Phrase {
   return { id: crypto.randomUUID(), at, lang, text, takes: [], heard: [], pic: guessPicture(text) };
 }
@@ -125,25 +172,37 @@ function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (aud
 
 // ---- The clear voice ----
 const voices = new Map<string, string>();
+async function playExampleAudio(ctx: AudioContext, audio: string) {
+  const buffer = await ctx.decodeAudioData(Uint8Array.from(atob(audio), (c) => c.charCodeAt(0)).buffer);
+  if (ctx.state === 'closed') return;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(ctx.destination);
+  source.start();
+}
 /** Say a phrase, into the call too unless it's just for them to check. The button moves while it speaks. */
-async function speak({ text, lang, pic }: Phrase, button: HTMLElement, note = status, justForThem = false) {
+async function speak({ text, lang, pic }: BackupPhrase, button: HTMLElement, note = status, justForThem = false, example?: AudioContext) {
   const key = lang + text;
   button.ariaBusy = 'true';
   try {
     if (!voices.has(key)) voices.set(key, (await post<{ audio: string }>('/api/say', { text, lang })).audio);
-    const sound = `data:audio/wav;base64,${voices.get(key)}`;
-    if (call) await call.say({ text, lang, pic: pic?.startsWith('data:') ? undefined : pic }, await (await fetch(sound)).arrayBuffer(), justForThem);
-    else await new Audio(sound).play();
+    const audio = voices.get(key)!;
+    if (example) await playExampleAudio(example, audio);
+    else {
+      const sound = `data:audio/wav;base64,${audio}`;
+      if (call) await call.say({ text, lang, pic: pic?.startsWith('data:') ? undefined : pic }, await (await fetch(sound)).arrayBuffer(), justForThem);
+      else await new Audio(sound).play();
+    }
     button.classList.add('saying');
-    setTimeout(() => button.classList.remove('saying'), (voices.get(key)!.length * 0.75) / 48_000 * 1000); // 24 kHz, 2 bytes each
-  } catch (e) { note.textContent = (e as Error).message; }
+    setTimeout(() => button.classList.remove('saying'), (audio.length * 0.75) / 48_000 * 1000); // 24 kHz, 2 bytes each
+  } catch (e) { if (example?.state !== 'closed') note.textContent = (e as Error).message; }
   button.ariaBusy = 'false';
 }
 
 // ---- Learning: keep the last 8 examples of each phrase ----
 async function learn(p: Phrase, e: Example) {
-  p.takes = [...p.takes, e.take].slice(-8);
-  p.heard = [...p.heard, e.heard].slice(-8);
+  p.takes = [...p.takes, e.take].slice(-MAX_EXAMPLES);
+  p.heard = [...p.heard, e.heard].slice(-MAX_EXAMPLES);
   await save(p);
 }
 async function forget(p: Phrase) {
@@ -163,6 +222,7 @@ const status = $('status'), cards = $('cards');
 let undo: (() => Promise<void>) | undefined; // takes back what the last tap taught
 let attempt: Example | undefined; // the last thing they said, until we know what it meant
 let finding = false; // the family is being told to wait
+let exampleAudio: AudioContext | undefined;
 type Part = 'guesses' | 'find' | 'suggested';
 /** Show the guesses, the topics or the ideas for one topic. With nothing, all phrases. */
 function show(part?: Part) {
@@ -173,6 +233,11 @@ function show(part?: Part) {
   $('talk').classList.toggle('answering', !!part);
 }
 function startOver() {
+  if (exampleAudio) {
+    void exampleAudio.close();
+    exampleAudio = undefined;
+    $('talk').classList.remove('example');
+  }
   cards.replaceChildren();
   drawBoard();
   show();
@@ -204,12 +269,12 @@ async function choose(button: HTMLElement, p: Phrase) {
   await speak(p, button);
 }
 /** A phrase, with a button to listen to it before it goes into the call. */
-function phraseRow(p: Phrase) {
+function phraseRow(p: BackupPhrase, choosePhrase: (button: HTMLElement) => Promise<void>, example?: AudioContext) {
   const card = el('button', { className: 'card', lang: p.lang });
   card.append(picture(p.pic), el('span', { textContent: p.text }));
-  card.onclick = () => choose(card, p);
+  card.onclick = () => choosePhrase(card);
   const listen = el('button', { className: 'listen', ariaLabel: `Listen first: ${p.text}`, innerHTML: icon('sound') });
-  listen.onclick = () => speak(p, listen, status, true);
+  listen.onclick = () => speak(p, listen, status, true, example);
   const row = el('div', { className: 'guess' });
   row.append(card, listen);
   return row;
@@ -280,9 +345,9 @@ async function suggest(i: number, more = false) {
   $('topic-name').textContent = words().topics[i];
   $('ideas').replaceChildren(...fresh.map((text) => {
     const known = inLanguage().find((p) => p.text === text);
-    if (known) return phraseRow(known);
     const pic = topic.pics[usual.indexOf(text)] ?? guessPicture(text);
-    return phraseRow({ ...newPhrase(text, lang), pic: pic === 'say' ? topic.pic : pic });
+    const p = known ?? { ...newPhrase(text, lang), pic: pic === 'say' ? topic.pic : pic };
+    return phraseRow(p, (button) => choose(button, p));
   }));
   $('more').onclick = () => suggest(i, true);
   show('suggested');
@@ -306,17 +371,54 @@ $('tell-form').onsubmit = async (e) => {
 /** "chashma de do" -> "चश्मा दे दो". If that fails, keep it as typed. */
 const inTheirLetters = (text: string) => translate(text, langMenu.value, langMenu.value).catch(() => text);
 
+const guess = (lang: string, audio: string, phrases: BackupPhrase[]) => post<Guess>('/api/guess', {
+  audio, lang, phrases: phrases.map(({ text, takes, heard }) => ({ text, takes, heard })),
+});
+
+$('try-example').onclick = async () => {
+  startOver();
+  // Unlock playback in the tap handler, before fetching anything (including on Safari).
+  const ctx = exampleAudio = new AudioContext();
+  $('talk').classList.add('example');
+  $('back').hidden = false;
+  status.textContent = 'Loading a computer-made voice…';
+  try {
+    await ctx.resume();
+    const response = await fetch('/example.json');
+    if (!response.ok) throw new Error("The example couldn't be opened. Please try again.");
+    const { lang, audio, phrases: samples } = await response.json() as {
+      lang: string; audio: string; phrases: Omit<BackupPhrase, 'lang'>[];
+    };
+    if (exampleAudio !== ctx) return;
+    const phrases = samples.map((p) => ({ ...p, lang }));
+    status.textContent = 'Computer-made voice. Which phrase did it say?';
+    const [result] = await Promise.all([guess(lang, audio, phrases), playExampleAudio(ctx, audio)]);
+    if (exampleAudio !== ctx) return;
+    cards.replaceChildren(...result.guesses.map(({ index }) => {
+      const p = phrases[index];
+      return phraseRow(p, (button) => speak(p, button, status, true, ctx), ctx);
+    }));
+    show('guesses');
+  } catch (e) {
+    if (exampleAudio !== ctx) return;
+    startOver();
+    status.textContent = (e as Error).message;
+  }
+};
+
 holdToRecord($('mic'), status, async (audio) => {
   startOver();
   const known = inLanguage().filter((p) => p.takes.length);
   if (known.length < 2) { status.textContent = 'First, record at least two phrases under Teach.'; return; }
   status.textContent = 'Thinking...';
-  const result = await post<Guess>('/api/guess', {
-    audio, lang: langMenu.value, phrases: known.map(({ text, takes, heard }) => ({ text, takes, heard })),
-  });
+  const result = await guess(langMenu.value, audio, known);
+  if (exampleAudio) return;
   attempt = { take: result.take, heard: result.heard };
   status.textContent = result.sure ? '' : "I'm not sure. It may be none of these.";
-  cards.replaceChildren(...result.guesses.map(({ index }) => phraseRow(known[index])));
+  cards.replaceChildren(...result.guesses.map(({ index }) => {
+    const p = known[index];
+    return phraseRow(p, (button) => choose(button, p));
+  }));
   show('guesses');
 });
 
@@ -356,6 +458,33 @@ $('hang-up').onclick = () => call?.hangUp();
 
 // ---- Teach ----
 const teachStatus = $('teach-status');
+const copyFile = $<HTMLInputElement>('copy-file'), openCopy = $<HTMLButtonElement>('open-copy');
+$('save-copy').onclick = () => {
+  try {
+    const url = URL.createObjectURL(makeCopy(phrases));
+    el('a', { href: url, download: 'phir-se-bolo-copy.json' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  } catch (e) { teachStatus.textContent = (e as Error).message; }
+};
+openCopy.onclick = () => copyFile.click();
+copyFile.onchange = async () => {
+  const file = copyFile.files?.[0];
+  copyFile.value = '';
+  if (!file) return;
+  openCopy.disabled = true;
+  try {
+    const copy = await readCopy(file);
+    try {
+      await mergeCopy(copy);
+    } catch {
+      throw new Error("This device couldn't save the copy. Nothing was added.");
+    }
+    startOver();
+    drawList();
+    teachStatus.textContent = 'Opened the copy. Its phrases are ready to use.';
+  } catch (e) { teachStatus.textContent = (e as Error).message; }
+  finally { openCopy.disabled = false; }
+};
 const icon = (name: string) => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 function drawList() {
   $('list').replaceChildren(...inLanguage().map((p) => {
@@ -431,6 +560,7 @@ photo.onchange = async () => {
 };
 
 function open(tab: string) {
+  if (tab === 'teach' && exampleAudio) { startOver(); status.textContent = ''; }
   for (const t of ['talk', 'teach']) { $(t).hidden = t !== tab; $(`tab-${t}`).setAttribute('aria-pressed', String(t === tab)); }
 }
 for (const tab of ['talk', 'teach']) $(`tab-${tab}`).onclick = () => open(tab);
