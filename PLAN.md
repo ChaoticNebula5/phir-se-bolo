@@ -45,7 +45,7 @@ Open http://localhost:8080. After changing anything in `web/src`, run the build 
 
 **6. Give your agent a task:**
 
-> Read README.md and PLAN.md completely. Then do task A1. Follow the rules, run every check in "Checking your work", and update PLAN.md and README.md in the same change.
+> Read README.md and PLAN.md completely. Then do task A7. Follow the rules, run every check in "Checking your work", and update PLAN.md and README.md in the same change.
 
 ## Every day
 
@@ -61,12 +61,12 @@ Open http://localhost:8080. After changing anything in `web/src`, run the build 
 |---|---|
 | 25 and 26 Dec | Done: idea, guessing, calls, public link, translation, new design, finding untaught phrases |
 | 27 Dec | P1. A1 and A2 |
-| 28 Dec | P2 and P3. A3, A4 and A5. Watch for the final form |
-| 29 Dec | No new features after noon. New demo video, README, submit by 8 PM |
+| 28 Dec | Prioritise A7 and A3. Run P2 and P3; use P2 results for A5. Fit in A4 if time allows. Watch for the final form |
+| 29 Dec | Run P6 before noon. No new features after noon. New demo video, README, submit by 8 PM |
 
 ## Tasks
 
-Put your name on a task before starting, so two people don't do the same one. If you only do two, do **P1** and **A1**.
+Put your name on a task before starting, so two people don't do the same one. Prioritise **P1** for call reliability and **A7** for first-time use.
 
 ### For people (an agent can't do these)
 
@@ -74,7 +74,7 @@ Put your name on a task before starting, so two people don't do the same one. If
 One iPhone and one Android, one on Wi-Fi and one on mobile data, in different rooms. A laptop and an iPhone already work. Teach three phrases on one phone, call, talk for two minutes, and send three phrases. Also try "None of these" and "Clear voice in" with another language. Write down here: any echo on loudspeaker, how long the clear voice takes, and whether guesses stay right while the other person talks.
 
 **P2. Test with real voices** · Owner: _open_ · 28 Dec
-Each person teaches six phrases, twice each, including the similar "पानी दे दो", "दवाई दे दो" and "खाना दे दो". Then say each one five times and count: first, in the top three, not there, and how often it said "I'm not sure". Repeat with a fan or TV on. Put a table in the README that describes people only in general terms, such as "3 team members, clear speech". Judges will ask about this, and today we only have simulated results.
+Each person teaches six phrases, twice each, including the similar "पानी दे दो", "दवाई दे दो" and "खाना दे दो". For each phrase, compare guessing with only the first teaching recording against guessing with both. Use the same five fresh test utterances for both comparisons; don't let the tests add teaching examples. Count: first, in the top three, not there, and how often it said "I'm not sure". Repeat with a fan or TV on. Put a table in the README that describes people only in general terms, such as "3 team members, clear speech". Report whether the second recording helped; one visitor's experience isn't an accuracy benchmark.
 If someone with unclear speech wants to try it, get their clear consent first, stop whenever they want, and keep names and recordings out of this repo.
 
 **P3. Check the languages** · Owner: _open_ · 28 Dec
@@ -83,6 +83,9 @@ Only Hindi and English in `web/src/languages.ts` have been checked. The other ni
 **P4. New demo video** · Owner: _open_ · 29 Dec, [script below](#demo-video)
 
 **P5. Final submission** · Owner: _open_ · 29 Dec, [checklist below](#final-submission)
+
+**P6. Watch a new visitor try onboarding** · Owner: _open_ · 29 Dec, after A7
+Ask someone new to the site to start on a phone in a private window. Without coaching, can they choose and later change the website language, teach a phrase twice, and find where to test it with a new recording? Note where they hesitate or need help. Also check that they can try the example without granting microphone access.
 
 ### For an agent
 
@@ -115,6 +118,14 @@ Every guess prints one line with only numbers: `doubt 0.57, known 0.51, nearest 
 **A6. Check the free limits** · Owner: _open_ · small
 Time the first visit after an hour without visitors. Check that two devices don't share one request limit (60 a minute, `protect()` in `app/main.py`).
 
+**A7. Guide first-time visitors from language choice to their first test** · Owner: _open_ · 28 Dec · Priority
+A first-time visitor found the languages on screen overwhelming, couldn't easily find or understand Teach and Test, and got poor guesses after teaching with just one recording. Take inspiration from Duolingo's mobile onboarding: one decision per screen, one obvious next action, and visible progress.
+- Start with a compact **Website language** selector that shows only the current language until opened. Remember the choice and let visitors change it later from the main screen. Keep this separate from **Clear voice in**, which controls what the listener hears. Put new prompts in `languages.ts` and use A3's English fallback.
+- After language choice, make **Teach a phrase** the main action and keep **Try an example** available without microphone access. Returning visitors should land on the main screen, with Teach and Test easy to find, instead of repeating setup.
+- Guide the visitor through choosing a phrase and recording it twice. Show progress as `0 of 2`, `1 of 2`, and `2 of 2`; after the first successful recording, explain that a second example helps the app recognise their speech. Don't count a failed or cancelled recording, and let people leave and resume without losing a saved take.
+- After the second successful teaching recording, offer **Test your phrase** as the next action. Ask for a fresh recording and show the normal guesses for the speaker to choose from. This is guidance for first-time setup, not a new minimum that blocks existing phrases or calls. Use P2 to measure the benefit before claiming an accuracy improvement.
+- **Done when** the browser test covers the remembered language, the first-to-second recording transition (including retry or resume), the handoff to Test, and the microphone-free example. Use P6 to check whether the flow makes sense without help.
+
 ### Only if everything above is done
 - Sarvam 105B suggests phrases to teach from a short description of the person's day.
 - The clear voice sounds like the person did before, from an old recording and only with their consent.
@@ -133,7 +144,7 @@ Judges decide 90% of the result and leaderboard points 10%. Both use the same fi
 | **Sarvam depth** Sarvam is at the heart, not one small call | Five products, each with a real job | Say why each one is needed |
 | **Usefulness** It solves a real problem for the track | Calls stop when nobody understands | P2 |
 | **Originality** | It learns one person, instead of asking the person to speak better | Show the topic flow in the video |
-| **Polish** Easy to use, clear README and demo | New design, README with pictures | P4, A3, A4 |
+| **Polish** Easy to use, clear README and demo | New design, README with pictures; first-time flow needs work | A7, P6, P4 |
 
 | Points | For | Status |
 |---|---|---|
