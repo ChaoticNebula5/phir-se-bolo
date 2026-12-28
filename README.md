@@ -17,7 +17,7 @@ Returning visitors go straight to the main screen. **Teach** manages phrases, pi
 
 You can add the site to your phone's home screen. It includes standalone-app metadata and icons, and requests persistent browser storage where supported. This is not an offline app or a guarantee against data being cleared: keep a family-only copy under **Teach**. Home-screen microphone use still needs checking on physical iPhone and Android devices.
 
-[Watch it on a real call](https://youtu.be/pBIEQ_2zvHU) (29 seconds, filmed before the new design).
+[Watch the demo](https://youtu.be/B9UAhwTOQHU) (55 seconds, recorded in the live app, with computer-made voices).
 
 Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 

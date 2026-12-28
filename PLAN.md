@@ -62,7 +62,7 @@ Open http://localhost:8080. After changing anything in `web/src`, run the build 
 | 25 and 26 Dec | Done: idea, guessing, calls, public link, translation, new design, finding untaught phrases |
 | 27 Dec | P1. A1 and A2 |
 | 28 Dec | Prioritise A7 and A3. Run P2 and P3; use P2 results for A5. Fit in A4 if time allows. Watch for the final form |
-| 29 Dec | P1 first, then P2, A8 and P6, all before noon. No new features after noon. New demo video, README, submit by 8 PM |
+| 29 Dec | P1 first, then P2, A8 and P6, all before noon. No new features after noon. README, submit by 8 PM |
 
 ## Tasks
 
@@ -80,7 +80,7 @@ If someone with unclear speech wants to try it, get their clear consent first, s
 **P3. Check the languages** · Owner: _open_ · 28 Dec
 Only Hindi and English in `web/src/languages.ts` have been checked. The other nine are drafts. Read your language's lines out loud and fix what nobody would say. Hindi and English have 12 phrases per topic and the others 4, so add 8 more if you can. The first four must stay in the same order, because each has its own picture. Then write in the README which languages a native speaker checked.
 
-**P4. New demo video** · Owner: _open_ · 29 Dec, [script below](#demo-video)
+**P4. New demo video** · Done 28 Dec: https://youtu.be/B9UAhwTOQHU. [What it shows](#demo-video)
 
 **P5. Final submission** · Owner: _open_ · 29 Dec, [checklist below](#final-submission)
 
@@ -165,7 +165,7 @@ Judges decide 90% of the result and leaderboard points 10%. Both use the same fi
 | **Sarvam depth** Sarvam is at the heart, not one small call | Five products, each with a real job | Say why each one is needed |
 | **Usefulness** It solves a real problem for the track | Calls stop when nobody understands | P2 |
 | **Originality** | It learns one person, instead of asking the person to speak better | Show the topic flow in the video |
-| **Polish** Easy to use, clear README and demo | New design, guided start, README with pictures | P4, P6, A8 |
+| **Polish** Easy to use, clear README and demo | New design, guided start, README with pictures | P6, A8 |
 
 | Points | For | Status |
 |---|---|---|
@@ -189,7 +189,7 @@ On the hackathon page, "Send your update". Reviews take about 3 hours and stop f
 |---|---|
 | GitHub repo | `https://github.com/ChaoticNebula5/phir-se-bolo` |
 | Live link | `https://phir-se-bolo.vercel.app` |
-| Demo video | `https://youtu.be/pBIEQ_2zvHU` (29 seconds, old design) until P4 is done |
+| Demo video | `https://youtu.be/B9UAhwTOQHU` (55 seconds, sent on 28 December) |
 | Products | Sarvam 105B, Sarvam Prism, Saaras, Bulbul, Mayura / Sarvam Translate |
 
 Tick only what the code uses. This is **not** the final submission.
@@ -241,16 +241,11 @@ https://tally.so/r/EqK2bo, once, with the registered email. All of this really h
 
 ### Demo video
 
-About 60 seconds, filmed on two real phones with the new design. Use landscape, or put both screens side by side, and add captions.
+https://youtu.be/B9UAhwTOQHU, 55 seconds. Every phone screen is recorded from the live site in a real call between two browsers. The voices are computer-made and labelled so, and some waiting time is cut, so don't quote the app's speed from it.
 
-1. **0:00** Dadi says something unclear, Ravi says "phir se bolo?". No title before this.
-2. **0:08** She holds the button and says it again. Show the three guesses.
-3. **0:18** She taps one. Show Ravi's phone: clear voice and big words.
-4. **0:28** Another phrase, and all three guesses are wrong. "None of these", a topic, the right phrase. Ravi's screen says she's finding the words.
-5. **0:45** Ravi picks Tamil and hears the next one in Tamil.
-6. **0:55** Name, link, "Built with Saaras, Prism, Bulbul, Mayura and Sarvam 105B".
+It shows an unclear phrase and "phir se bolo?", the three guesses, the clear voice on the family's side, a phrase it was never taught found by topic, Tamil, teaching a phrase twice, and "Try an example".
 
-Write "Team member acting as Dadi" on the screen. Don't show anyone's email, phone number or open tabs. Upload to YouTube as **Unlisted**, not Private, and open it in a private window to check.
+If P1 goes well, a short clip of two real phones would make a good extra post. Don't show anyone's email, phone number or open tabs.
 
 ### Final submission
 
@@ -259,7 +254,7 @@ The form comes through Discord 1 or 2 days before the end. Only this one counts 
 - [ ] Names of all teammates. Everyone must have registered on Luma before it closed
 - [ ] One main track: Call Family More
 - [ ] Problem, solution and products, from the answers above
-- [ ] Repo, live link and new demo video, each opened in a private window
+- [ ] Repo, live link and demo video, each opened in a private window
 - [ ] Two devices finish a real call on the live site
 - [ ] README matches what the app does today
 - [ ] Submitted by **8 PM on 29 December**, with a screenshot of the confirmation in our group
