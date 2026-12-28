@@ -50,7 +50,7 @@ Open http://localhost:8080. After changing anything in `web/src`, run the build 
 ## Every day
 
 - [ ] `git pull --rebase` before you start
-- [ ] **At least one real commit on `main` before midnight IST.** 25 and 26 December are done. 27, 28 and 29 are left, and a missed day loses the five-day bonus. Commit by 10 PM, not 11:59
+- [ ] **At least one real commit on `main` before midnight IST.** 25 to 28 December are done. Only 29 is left, and a missed day loses the five-day bonus. Commit by 10 PM, not 11:59
 - [ ] Try the live site: one guess and one call. If it's broken, fixing it comes before any new task
 - [ ] Look at Discord for the day's checkpoint form and for the final submission form
 - [ ] When something new works on the live site, send "Update your project" ([what to fill in](#update-your-project))
@@ -62,7 +62,7 @@ Open http://localhost:8080. After changing anything in `web/src`, run the build 
 | 25 and 26 Dec | Done: idea, guessing, calls, public link, translation, new design, finding untaught phrases |
 | 27 Dec | P1. A1 and A2 |
 | 28 Dec | Prioritise A7 and A3. Run P2 and P3; use P2 results for A5. Fit in A4 if time allows. Watch for the final form |
-| 29 Dec | Run P6 before noon. No new features after noon. New demo video, README, submit by 8 PM |
+| 29 Dec | P1 first, then P2, A8 and P6, all before noon. No new features after noon. New demo video, README, submit by 8 PM |
 
 ## Tasks
 
@@ -128,6 +128,25 @@ A first-time visitor found the languages on screen overwhelming, couldn't easily
 
 The main screen keeps Teach, Test, and the website language easy to find. Guided teaching saves each take, discards cancelled captures, and leaves progress unchanged on failure. The first phrase can be tested immediately; with only one candidate it is always labelled unsure, without changing the multi-phrase matching thresholds. P2 and P3 still need people, and A5 stays blocked on P2 evidence. No accuracy improvement is claimed.
 
+**A8. "I need help" always on screen** · Owner: _open_, ask Aargh first in case it's already started · 29 Dec, small
+Another builder asked for this on 28 December. Today "मदद चाहिए" is only inside the washing topic, after "None of these".
+- One clear button on the Talk screen, before and during a call, that never scrolls out of reach. Keep it apart from "Call family" and "Hang up" so nobody taps it by mistake.
+- One tap says the phrase like any other card: `choose()` in `web/src/app.ts`, in the speaker's language, with undo. No guess and no waiting for one. Keep the clip ready so it plays at once.
+- Add the phrase to `languages.ts` for all 11 languages. Reuse the ones already written in the topics, and mark new ones as drafts for P3.
+- It only speaks into the call. It doesn't phone anyone or alert an ambulance, so don't call it "SOS" or "emergency" anywhere.
+- **Done when** one tap reaches the family's side in the browser test, and it fits a 320 px wide screen in Hindi and Tamil.
+
+### Feedback we got
+
+| From | They said | What we did |
+|---|---|---|
+| A first-time visitor, 27 Dec | Too many languages at once, couldn't find Teach and Test, poor guesses after one recording | A7: one step at a time, two recordings, then a test. Live |
+| Another builder, 28 Dec | Loves that people can tap a phrase or picture when speaking is hard | |
+| Same | A short guide for Talk and Teach | Live since 28 Dec (A7) |
+| Same | When unsure, show 2 or 3 likely phrases | It already does. "I'm not sure" comes with three guesses |
+| Same | Let the user confirm before it's spoken | It already does: nothing is said until they tap, and the speaker button lets them listen first. They missed it, so in P6 watch whether people notice that button |
+| Same | An always-visible "I need help" | **Not built yet: A8** |
+
 ### Only if everything above is done
 - Sarvam 105B suggests phrases to teach from a short description of the person's day.
 - The clear voice sounds like the person did before, from an old recording and only with their consent.
@@ -142,23 +161,25 @@ Judges decide 90% of the result and leaderboard points 10%. Both use the same fi
 
 | Question | Where we stand | What would help |
 |---|---|---|
-| **Does it work?** Someone can use the main feature from start to finish | Yes, on the live site | A1, P1 |
+| **Does it work?** Someone can use the main feature from start to finish | Yes, on the live site, and in two taps without a microphone | P1 |
 | **Sarvam depth** Sarvam is at the heart, not one small call | Five products, each with a real job | Say why each one is needed |
 | **Usefulness** It solves a real problem for the track | Calls stop when nobody understands | P2 |
 | **Originality** | It learns one person, instead of asking the person to speak better | Show the topic flow in the video |
-| **Polish** Easy to use, clear README and demo | New design, README with pictures; first-time flow needs work | A7, P6, P4 |
+| **Polish** Easy to use, clear README and demo | New design, guided start, README with pictures | P4, P6, A8 |
 
 | Points | For | Status |
 |---|---|---|
 | 10 → 30 → 50 | Started, Building, Shipped. Only the latest counts | Building. Shipped comes with the final submission |
 | 10 each for the first 3 products, then 5 each | Products the code really uses | 5 products: 40 |
-| 5 a day, plus 15 for all five days | Commits in the public repo | 25 and 26 done |
+| 5 a day, plus 15 for all five days | Commits in the public repo | 25 to 28 done. The 29th is worth 20 |
 | 2 per language, up to 10 | Indian languages that work in the app | 10 in the menu, plus English |
 | 10 | Live link | Sent |
 | 10, plus 5 for a README with setup steps | Demo video | Sent |
-| 4 per post, up to 5 a day | Posts about the build | Open every day |
-| 10, once | Product feedback form | Do it if nobody has |
-| up to 50 | The five questions above | Reviewed by the organisers |
+| 4 per post, up to 5 a day | Posts about the build | 3 counted. Room for 5 on the 28th and 5 on the 29th |
+| 10, once | Product feedback form | Done |
+| up to 50 | The five questions above | 46 of 50 |
+
+**On 28 December, evening:** 203 points, rank 652. Still open: 40 for posts, 20 for the last commit and streak, 20 for the final submission.
 
 ### Update your project
 
@@ -185,7 +206,13 @@ Tick only what the code uses. This is **not** the final submission.
 >
 > **15-second recording:** https://www.youtube.com/watch?v=9x_FWriTQHk
 
-Checkpoints 1 and 2 are answered. Checkpoint 2 is due on 26 December, 11:59 PM.
+Checkpoints 1 and 2 are answered.
+
+**28 December, try another builder's project** (https://tally.so/r/jexAq4, due 11:59 PM). We tried two: [Yaani](https://yaani.angarkar.tech/demo/loan) and [Notice Reader](https://notice-reader.vercel.app/). The post with the builders tagged is the last thing left, and the form needs its link.
+
+> **What it does:** Yaani shows you the costs hidden in a loan or rent agreement, explains them in your language, and asks a question to check that you really understood.
+>
+> **What we loved:** Tapping "Yes, I understood" isn't enough. In the sample loan you borrow ₹80,000, and it asks how much reaches your bank. The answer is ₹76,400, because of a fee. The design was also really fun to use.
 
 ### Posts
 
