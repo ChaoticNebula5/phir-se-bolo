@@ -1,6 +1,6 @@
 import { type BackupPhrase, makeCopy, MAX_EXAMPLES, readCopy } from './backup';
 import type { Call } from './call';
-import { LANGUAGES, STARTER_PICTURES, TOPICS } from './languages';
+import { LANGUAGES, message, type Message, STARTER_PICTURES, TOPICS } from './languages';
 import { guessPicture, PICTURES } from './pictures';
 import { $, el, languageOptions, picture, post, translate } from './shared';
 
@@ -10,8 +10,18 @@ interface Guess extends Example { sure: boolean; guesses: { index: number; chanc
 
 const langMenu = $<HTMLSelectElement>('lang');
 langMenu.append(...languageOptions());
-langMenu.value = localStorage.lang || 'hi-IN';
+langMenu.value = Object.hasOwn(LANGUAGES, localStorage.lang ?? '') ? localStorage.lang : 'hi-IN';
 const words = () => LANGUAGES[langMenu.value];
+const ui = (key: Message, values?: Record<string, string | number>) => message(langMenu.value, key, values);
+const firstVisit = !localStorage.lang;
+let cancelRecording = () => {};
+let testing = false;
+function localize() {
+  document.documentElement.lang = langMenu.value;
+  for (const node of document.querySelectorAll<HTMLElement>('[data-i18n]')) node.textContent = ui(node.dataset.i18n as Message);
+  for (const node of document.querySelectorAll<HTMLElement>('[data-i18n-aria]')) node.ariaLabel = ui(node.dataset.i18nAria as Message);
+  $('mic').ariaLabel = words().hold;
+}
 
 // ---- Storage: phrases and sound fingerprints live only in this browser ----
 const db = await new Promise<IDBDatabase>((ok, no) => {
@@ -130,11 +140,13 @@ function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (aud
   let chunks: Float32Array[] | null = null, held = false, timer = 0;
   const start = async () => {
     if (held || button.disabled) return;
+    cancelRecording();
+    cancelRecording = () => void stop(true);
     held = true;
     try {
       const { ctx, tap } = await openMic();
       await ctx.resume();
-      if (!held) { status.textContent = 'Microphone is ready. Hold the button and speak.'; return; }
+      if (!held) return;
       call?.quiet(true);
       chunks = [];
       tap.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
@@ -145,26 +157,35 @@ function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (aud
         button.style.setProperty('--level', loud.toFixed(2)); // the ring grows with their voice
       };
       button.classList.add('on');
-      status.textContent = 'Listening...';
-      timer = window.setTimeout(stop, 9_000);
-    } catch { held = false; status.textContent = 'Please allow the microphone, then try again.'; }
+      status.textContent = ui('listening');
+      timer = window.setTimeout(() => void stop(), 9_000);
+    } catch { held = false; status.textContent = ui('micDenied'); }
   };
-  const stop = async () => {
+  const stop = async (cancelled = false) => {
     held = false; clearTimeout(timer);
     if (!chunks) return;
     const got = chunks; chunks = null;
     call?.quiet(false);
     button.classList.remove('on');
     button.style.removeProperty('--level');
+    if (cancelled) { status.textContent = ui('cancelled'); return; }
+    if (got.reduce((n, c) => n + c.length, 0) < mic!.ctx.sampleRate * 0.25) {
+      status.textContent = ui('tooShort'); return;
+    }
+    button.disabled = true;
     const raw = new Float32Array(got.reduce((n, c) => n + c.length, 0));
     let at = 0; for (const c of got) { raw.set(c, at); at += c.length; }
-    const pcm = await to16k(raw, mic!.ctx.sampleRate);
-    button.disabled = true;
-    try { await done(wav(pcm)); } catch (e) { status.textContent = (e as Error).message; }
-    button.disabled = false;
+    try {
+      const pcm = await to16k(raw, mic!.ctx.sampleRate);
+      await done(wav(pcm));
+    } catch (e) { status.textContent = (e as Error).message; }
+    finally { button.disabled = false; }
   };
   button.onpointerdown = (e) => { button.setPointerCapture(e.pointerId); start(); };
-  button.onpointerup = button.onpointercancel = () => void stop();
+  button.onpointerup = () => void stop();
+  button.onpointercancel = () => void stop(true);
+  button.onlostpointercapture = () => { if (held) void stop(true); };
+  button.onblur = () => { if (held) void stop(true); };
   button.oncontextmenu = (e) => e.preventDefault();
   button.onkeydown = (e) => { if ([' ', 'Enter'].includes(e.key) && !e.repeat) { e.preventDefault(); start(); } };
   button.onkeyup = (e) => { if ([' ', 'Enter'].includes(e.key)) void stop(); };
@@ -201,9 +222,9 @@ async function speak({ text, lang, pic }: BackupPhrase, button: HTMLElement, not
 
 // ---- Learning: keep the last 8 examples of each phrase ----
 async function learn(p: Phrase, e: Example) {
-  p.takes = [...p.takes, e.take].slice(-MAX_EXAMPLES);
-  p.heard = [...p.heard, e.heard].slice(-MAX_EXAMPLES);
-  await save(p);
+  const updated = { ...p, takes: [...p.takes, e.take].slice(-MAX_EXAMPLES), heard: [...p.heard, e.heard].slice(-MAX_EXAMPLES) };
+  await save(updated);
+  Object.assign(p, updated);
 }
 async function forget(p: Phrase) {
   phrases = phrases.filter((x) => x !== p);
@@ -223,6 +244,7 @@ let undo: (() => Promise<void>) | undefined; // takes back what the last tap tau
 let attempt: Example | undefined; // the last thing they said, until we know what it meant
 let finding = false; // the family is being told to wait
 let exampleAudio: AudioContext | undefined;
+let guessVersion = 0;
 type Part = 'guesses' | 'find' | 'suggested';
 /** Show the guesses, the topics or the ideas for one topic. With nothing, all phrases. */
 function show(part?: Part) {
@@ -233,6 +255,7 @@ function show(part?: Part) {
   $('talk').classList.toggle('answering', !!part);
 }
 function startOver() {
+  guessVersion++;
   if (exampleAudio) {
     void exampleAudio.close();
     exampleAudio = undefined;
@@ -263,7 +286,7 @@ async function choose(button: HTMLElement, p: Phrase) {
     };
     await learn(p, said);
     drawList();
-    if (finding || $('guesses').hidden) status.textContent = p.takes.length < 2 ? 'Learned it. Record it once more under Teach, so I know it better.' : 'Learned it.';
+    if (finding || $('guesses').hidden) status.textContent = ui(p.takes.length < 2 ? 'learnedMore' : 'learned');
     finding = false; // hearing the phrase tells the family
   }
   await speak(p, button);
@@ -273,7 +296,7 @@ function phraseRow(p: BackupPhrase, choosePhrase: (button: HTMLElement) => Promi
   const card = el('button', { className: 'card', lang: p.lang });
   card.append(picture(p.pic), el('span', { textContent: p.text }));
   card.onclick = () => choosePhrase(card);
-  const listen = el('button', { className: 'listen', ariaLabel: `Listen first: ${p.text}`, innerHTML: icon('sound') });
+  const listen = el('button', { className: 'listen', ariaLabel: ui('listenFirst', { text: p.text }), innerHTML: icon('sound') });
   listen.onclick = () => speak(p, listen, status, true, example);
   const row = el('div', { className: 'guess' });
   row.append(card, listen);
@@ -291,7 +314,10 @@ function drawBoard() {
   $('hold-en').hidden = langMenu.value === 'en-IN';
   $('ask').textContent = words().ask;
   $('none').textContent = words().none;
-  $('intro').hidden = phrases.filter((p) => p.takes.length).length >= 2;
+  $('intro').hidden = testing;
+  $('test-help').hidden = !testing;
+  $('test-step').hidden = !testing;
+  $('talk').classList.toggle('untrained', !inLanguage().some((p) => p.takes.length) && !testing);
   $('board').replaceChildren(...inLanguage().map((p) => {
     const tile = pictureTile(p.pic, p.text);
     tile.onclick = () => choose(tile, p);
@@ -319,7 +345,7 @@ function findWords() {
   drawBoard();
   show('find');
   finding = !!call?.hasCompany();
-  status.textContent = finding ? "Your family can see that you're finding the words." : '';
+  status.textContent = finding ? ui('familyFinding') : '';
   if (finding) void call?.finding('');
 }
 /** Phrases about one topic, the closest in sound first. "More ideas" adds new ones from Sarvam. */
@@ -331,7 +357,7 @@ async function suggest(i: number, more = false) {
   }
   const mine = usual.filter((text) => !seen.has(text));
   $<HTMLButtonElement>('more').disabled = true;
-  status.textContent = 'Thinking...';
+  status.textContent = ui('thinking');
   const texts = await Promise.race([
     post<{ phrases: string[] }>('/api/ideas', { lang, topic: topic.id, heard: said?.heard ?? '', phrases: mine, more }).then((r) => r.phrases, () => mine),
     new Promise<string[]>((done) => setTimeout(done, 5000, mine)), // slow? ours will do, in any order
@@ -339,7 +365,7 @@ async function suggest(i: number, more = false) {
   $<HTMLButtonElement>('more').disabled = false;
   if (attempt !== said || $(more ? 'suggested' : 'find').hidden) return; // they went back, or spoke again
   const fresh = texts.filter((text) => !seen.has(text)).slice(0, 6);
-  status.textContent = fresh.length ? '' : 'No more ideas right now. Try another topic.';
+  status.textContent = fresh.length ? '' : ui('noIdeas');
   if (!fresh.length && more) return;
   fresh.forEach((text) => seen.add(text));
   $('topic-name').textContent = words().topics[i];
@@ -365,7 +391,7 @@ $('tell-form').onsubmit = async (e) => {
   if (!p) phrases.push(p = newPhrase(text, langMenu.value));
   await learn(p, said);
   drawAll();
-  status.textContent = p.takes.length < 2 ? 'Learned it. Record it once more under Teach, so I know it better.' : 'Learned it.';
+  status.textContent = ui(p.takes.length < 2 ? 'learnedMore' : 'learned');
   await speak(p, $('board').children[inLanguage().indexOf(p)] as HTMLElement);
 };
 /** "chashma de do" -> "चश्मा दे दो". If that fails, keep it as typed. */
@@ -376,22 +402,23 @@ const guess = (lang: string, audio: string, phrases: BackupPhrase[]) => post<Gue
 });
 
 $('try-example').onclick = async () => {
+  open('talk');
   startOver();
   // Unlock playback in the tap handler, before fetching anything (including on Safari).
   const ctx = exampleAudio = new AudioContext();
   $('talk').classList.add('example');
   $('back').hidden = false;
-  status.textContent = 'Loading a computer-made voice…';
+  status.textContent = ui('loadingExample');
   try {
     await ctx.resume();
     const response = await fetch('/example.json');
-    if (!response.ok) throw new Error("The example couldn't be opened. Please try again.");
+    if (!response.ok) throw new Error(ui('exampleFailed'));
     const { lang, audio, phrases: samples } = await response.json() as {
       lang: string; audio: string; phrases: Omit<BackupPhrase, 'lang'>[];
     };
     if (exampleAudio !== ctx) return;
     const phrases = samples.map((p) => ({ ...p, lang }));
-    status.textContent = 'Computer-made voice. Which phrase did it say?';
+    status.textContent = ui('exampleHelp');
     const [result] = await Promise.all([guess(lang, audio, phrases), playExampleAudio(ctx, audio)]);
     if (exampleAudio !== ctx) return;
     cards.replaceChildren(...result.guesses.map(({ index }) => {
@@ -409,12 +436,13 @@ $('try-example').onclick = async () => {
 holdToRecord($('mic'), status, async (audio) => {
   startOver();
   const known = inLanguage().filter((p) => p.takes.length);
-  if (known.length < 2) { status.textContent = 'First, record at least two phrases under Teach.'; return; }
-  status.textContent = 'Thinking...';
+  if (!known.length) { status.textContent = ui('firstTeach'); return; }
+  status.textContent = ui('thinking');
+  const version = guessVersion;
   const result = await guess(langMenu.value, audio, known);
-  if (exampleAudio) return;
+  if (exampleAudio || version !== guessVersion) return;
   attempt = { take: result.take, heard: result.heard };
-  status.textContent = result.sure ? '' : "I'm not sure. It may be none of these.";
+  status.textContent = result.sure ? '' : ui('unsure');
   cards.replaceChildren(...result.guesses.map(({ index }) => {
     const p = known[index];
     return phraseRow(p, (button) => choose(button, p));
@@ -427,19 +455,19 @@ const callStatus = $('call-status'), startButton = $<HTMLButtonElement>('call');
 const callLink = () => `${location.origin}/join.html#${call?.code}`;
 startButton.onclick = async () => {
   startButton.disabled = true;
-  callStatus.textContent = 'Starting...';
+  callStatus.textContent = ui('starting');
   try {
-    const { stream, ctx } = await openMic().catch(() => { throw new Error('Please allow the microphone, then try again.'); });
+    const { stream, ctx } = await openMic().catch(() => { throw new Error(ui('micDenied')); });
     const { startCall } = await import('./call');
     call = await startCall({
       mic: stream.getAudioTracks()[0], ctx,
       onStatus: (t) => {
-        callStatus.textContent = t;
+        callStatus.textContent = callMessage(t);
         const joined = !!call?.hasCompany();
-        if (joined && !$('callbar').classList.contains('joined')) status.textContent = "Just talk, they can hear you. Hold the button only when they don't understand.";
+        if (joined && !$('callbar').classList.contains('joined')) status.textContent = ui('justTalk');
         $('callbar').classList.toggle('joined', joined);
       },
-      onEnd: (why) => { call = undefined; finding = false; callStatus.textContent = why; $('in-call').hidden = true; startButton.hidden = false; $('callbar').classList.remove('joined'); },
+      onEnd: (why) => { call = undefined; finding = false; callStatus.textContent = callMessage(why); $('in-call').hidden = true; startButton.hidden = false; $('callbar').classList.remove('joined'); },
     });
     $<HTMLInputElement>('link').value = callLink();
     startButton.hidden = true; $('in-call').hidden = false;
@@ -450,8 +478,8 @@ startButton.onclick = async () => {
 $('share').onclick = async () => {
   const url = callLink();
   try {
-    if (navigator.share) await navigator.share({ title: 'Join my call', url });
-    else { await navigator.clipboard.writeText(url); $('share').textContent = 'Link copied'; setTimeout(() => { $('share').textContent = 'Send link'; }, 2000); }
+    if (navigator.share) await navigator.share({ title: ui('joinTitle'), url });
+    else { await navigator.clipboard.writeText(url); $('share').textContent = ui('copied'); setTimeout(() => { $('share').textContent = ui('share'); }, 2000); }
   } catch (e) { if ((e as Error).name !== 'AbortError') $<HTMLInputElement>('link').select(); }
 };
 $('hang-up').onclick = () => call?.hangUp();
@@ -477,11 +505,11 @@ copyFile.onchange = async () => {
     try {
       await mergeCopy(copy);
     } catch {
-      throw new Error("This device couldn't save the copy. Nothing was added.");
+      throw new Error(ui('copyFailed'));
     }
     startOver();
     drawList();
-    teachStatus.textContent = 'Opened the copy. Its phrases are ready to use.';
+    teachStatus.textContent = ui('copyOpened');
   } catch (e) { teachStatus.textContent = (e as Error).message; }
   finally { openCopy.disabled = false; }
 };
@@ -489,26 +517,26 @@ const icon = (name: string) => `<svg aria-hidden="true"><use href="#i-${name}"/>
 function drawList() {
   $('list').replaceChildren(...inLanguage().map((p) => {
     const li = el('li', {});
-    const pick = el('button', { className: 'pick', ariaLabel: `Change the picture for ${p.text}` });
+    const pick = el('button', { className: 'pick', ariaLabel: ui('changePicture', { text: p.text }) });
     pick.append(picture(p.pic));
     pick.onclick = () => choosePicture(p);
     const rec = el('button', {});
     const label = () => {
       const n = p.takes.length;
       rec.className = n < 2 ? 'rec' : 'rec known';
-      rec.innerHTML = icon('mic') + ['Hold to record', 'Hold and say it once more', `Recorded ${n} times`][Math.min(n, 2)];
+      rec.innerHTML = icon('mic') + ui(n === 0 ? 'record' : n === 1 ? 'recordAgain' : 'recorded', { n });
     };
     label();
     holdToRecord(rec, teachStatus, async (audio) => {
+      teachStatus.textContent = ui('thinking');
       await learn(p, await post<Example>('/api/learn', { audio, lang: p.lang }));
       label();
       drawBoard();
-      const ready = inLanguage().filter((x) => x.takes.length > 1).length;
-      teachStatus.textContent = p.takes.length < 2 ? 'Saved. Once more, please.' : ready < 2 ? 'Saved. Now teach one more phrase.' : 'Saved. You can try it under Talk.';
+      teachStatus.textContent = ui('saved') + ' ' + ui(p.takes.length < 2 ? 'secondHelp' : 'readyHelp');
     });
-    const bin = el('button', { className: 'bin', ariaLabel: `Delete ${p.text}`, innerHTML: icon('bin') });
+    const bin = el('button', { className: 'bin', ariaLabel: ui('delete', { text: p.text }), innerHTML: icon('bin') });
     bin.onclick = async () => {
-      if (!confirm(`Delete "${p.text}" and its recordings?`)) return;
+      if (!confirm(ui('confirmDelete', { text: p.text }))) return;
       await forget(p);
       drawAll();
     };
@@ -517,7 +545,17 @@ function drawList() {
   }));
 }
 function drawAll() { drawList(); drawBoard(); }
-langMenu.onchange = async () => { localStorage.lang = langMenu.value; startOver(); status.textContent = teachStatus.textContent = ''; await addStarters(); drawAll(); };
+langMenu.onchange = async () => {
+  cancelRecording();
+  localStorage.lang = langMenu.value;
+  lessonPhrase = undefined;
+  localize();
+  startOver();
+  status.textContent = teachStatus.textContent = '';
+  await addStarters();
+  drawAll();
+  if (!$('lesson').hidden) drawLesson();
+};
 $('add').onsubmit = async (e) => {
   e.preventDefault();
   const box = $<HTMLInputElement>('new'), typed = box.value.trim();
@@ -527,7 +565,7 @@ $('add').onsubmit = async (e) => {
   phrases.push(p);
   await save(p);
   drawAll();
-  teachStatus.textContent = `Added "${p.text}". Now record it.`;
+  teachStatus.textContent = ui('added', { text: p.text });
   $('list').lastElementChild?.scrollIntoView({ block: 'center' });
 };
 
@@ -556,15 +594,100 @@ photo.onchange = async () => {
     const canvas = el('canvas', { width: size, height: size });
     canvas.getContext('2d')!.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size);
     await setPicture(canvas.toDataURL('image/jpeg', 0.85));
-  } catch { pics.close(); teachStatus.textContent = "That photo couldn't be opened. Please try another."; }
+  } catch { pics.close(); teachStatus.textContent = ui('photoFailed'); }
 };
 
-function open(tab: string) {
-  if (tab === 'teach' && exampleAudio) { startOver(); status.textContent = ''; }
-  for (const t of ['talk', 'teach']) { $(t).hidden = t !== tab; $(`tab-${t}`).setAttribute('aria-pressed', String(t === tab)); }
+// ---- One phrase, two saved takes, then a fresh test ----
+let lessonPhrase: Phrase | undefined;
+function drawLesson() {
+  const p = lessonPhrase, n = Math.min(p?.takes.length ?? 0, 2);
+  $('lesson-title').textContent = ui(p ? 'recordTitle' : 'choosePhrase');
+  $('lesson-help').textContent = ui(!p ? 'chooseHelp' : n === 0 ? 'recordHelp' : n === 1 ? 'secondHelp' : 'readyHelp');
+  $('lesson-choices').hidden = !!p;
+  $('lesson-record').hidden = !p;
+  $('lesson-status').textContent = '';
+  if (!p) {
+    $('lesson-choices').replaceChildren(...inLanguage().map((p) => {
+      const tile = pictureTile(p.pic, p.text);
+      tile.onclick = () => {
+        lessonPhrase = p;
+        localStorage.lessonPhrase = p.id;
+        drawLesson();
+      };
+      return tile;
+    }));
+    return;
+  }
+  $('lesson-phrase').replaceChildren(picture(p.pic), el('h2', { textContent: p.text, lang: p.lang }));
+  $('lesson-count').textContent = ui('progress', { n });
+  $<HTMLProgressElement>('lesson-progress').value = n;
+  $('lesson-mic-label').textContent = ui(n ? 'recordAgain' : 'record');
+  $('lesson-mic').hidden = n >= 2;
+  $('lesson-test').hidden = n < 2;
 }
-for (const tab of ['talk', 'teach']) $(`tab-${tab}`).onclick = () => open(tab);
-$('start').onclick = () => { open('teach'); scrollTo(0, 0); };
+holdToRecord($('lesson-mic'), $('lesson-status'), async (audio) => {
+  const p = lessonPhrase;
+  if (!p) return;
+  $('lesson-status').textContent = ui('thinking');
+  await learn(p, await post<Example>('/api/learn', { audio, lang: p.lang }));
+  drawAll();
+  if (lessonPhrase === p && !$('lesson').hidden) {
+    drawLesson();
+    $('lesson-status').textContent = ui('saved');
+    if (p.takes.length >= 2) $('lesson-test').focus();
+  }
+});
+function beginLesson() {
+  lessonPhrase = inLanguage().find((p) => p.id === localStorage.lessonPhrase);
+  open('lesson');
+  drawLesson();
+}
+function testPhrase() {
+  testing = true;
+  open('talk');
+  startOver();
+  status.textContent = '';
+  $('tab-test').setAttribute('aria-pressed', 'true');
+  $('tab-talk').setAttribute('aria-pressed', 'false');
+  $('mic').focus();
+}
+$('lesson-test').onclick = testPhrase;
+$('tab-test').onclick = testPhrase;
+$('lesson-change').onclick = () => { cancelRecording(); lessonPhrase = undefined; delete localStorage.lessonPhrase; drawLesson(); };
+$('lesson-leave').onclick = () => open('talk');
+$('start').onclick = $('teach-guided').onclick = beginLesson;
+$('continue').onclick = () => { localStorage.lang = langMenu.value; open('talk'); };
+$('welcome-example').onclick = () => $('try-example').click();
+
+function callMessage(value: string) {
+  const keys: Record<string, Message> = {
+    'Waiting for them to join...': 'waiting',
+    'They left the call. Waiting for them to come back...': 'waitingReturn',
+    'Connection lost. Reconnecting...': 'reconnecting', 'Tap here to hear them': 'hearThem',
+    'Call ended.': 'callEnded', 'Nobody was on the call, so it ended.': 'aloneEnded',
+    'The call was cut off. Please start it again.': 'cutOff',
+  };
+  if (keys[value]) return ui(keys[value]);
+  return value.startsWith('On a call, ') ? ui('onCall', { time: value.slice(11) }) : value;
+}
+function open(tab: string) {
+  cancelRecording();
+  startOver();
+  status.textContent = '';
+  if (tab !== 'talk') testing = false;
+  for (const t of ['welcome', 'lesson', 'talk', 'teach']) $(t).hidden = t !== tab;
+  for (const t of ['talk', 'teach', 'test']) $(`tab-${t}`).setAttribute('aria-pressed', String(t === tab));
+  $('main-nav').hidden = tab === 'welcome' || tab === 'lesson';
+  drawBoard();
+  scrollTo(0, 0);
+}
+for (const tab of ['talk', 'teach']) $(`tab-${tab}`).onclick = () => { testing = false; open(tab); };
+window.addEventListener('pagehide', () => cancelRecording());
+document.addEventListener('visibilitychange', () => { if (document.hidden) cancelRecording(); });
 await addStarters();
 for (const p of phrases) p.pic ??= STARTER_PICTURES[LANGUAGES[p.lang].starters.indexOf(p.text)] ?? guessPicture(p.text); // saved before there were pictures
+localize();
 drawAll();
+open(firstVisit && !phrases.some((p) => p.takes.length) ? 'welcome' : 'talk');
+// Best effort only: a browser may refuse persistence. Backups remain available under Teach.
+void navigator.storage?.persist?.().catch(() => {});

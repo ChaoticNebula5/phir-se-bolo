@@ -10,6 +10,87 @@ interface Language {
   topics: string[]; // in the order of TOPICS
   usual: string[][]; // common phrases for each topic. The first four are in the order of its pics
 }
+// Small prompts fall back individually to English until a language has been reviewed.
+const ENGLISH = {
+  websiteLanguage: 'Website language', continue: 'Continue', welcome: 'A little practice. A clearer conversation.',
+  languageHelp: 'Choose the language for this website. Your family chooses “Clear voice in” on their own screen.',
+  intro: 'Teach it how you say an everyday phrase. Then try a fresh recording and choose what you meant.',
+  teachPhrase: 'Teach a phrase', tryExample: 'Try an example', talk: 'Talk', teach: 'Teach', testPhrase: 'Test your phrase',
+  choosePhrase: 'What would you like to say?', chooseHelp: 'Choose one phrase to practise, or add your own under Teach.',
+  recordTitle: 'Say it your way', recordHelp: 'Hold the button, say the phrase, then let go.',
+  secondHelp: 'One saved. A second example helps the app recognise your speech. Say the same phrase once more.',
+  readyHelp: 'Both recordings are saved. Now try saying this phrase again with a fresh recording.',
+  progress: '{n} of 2', record: 'Hold to record', recordAgain: 'Hold and say it once more', recorded: 'Recorded {n} times',
+  leaveLesson: 'Save and leave', changePhrase: 'Choose another phrase', testHelp: 'Say your phrase again. Then tap what you meant. Nothing is spoken until you choose.',
+  listening: 'Listening…', thinking: 'Thinking…', micReady: 'Microphone is ready. Hold the button and speak.',
+  micDenied: 'Please allow the microphone, then try again.', cancelled: 'Recording cancelled. Hold to try again.',
+  tooShort: 'Hold a little longer and say the phrase.', saved: 'Saved.', learned: 'Learned it.',
+  learnedMore: 'Learned it. Record it once more under Teach, so I know it better.',
+  unsure: "I'm not sure. It may be none of these.", firstTeach: 'First, teach a phrase. Then test it here.',
+  back: 'Go back', more: 'More ideas', otherTopics: 'Other topics', tapPhrase: 'Or tap a phrase',
+  familyFinding: "Your family can see that you're finding the words.", noIdeas: 'No more ideas right now. Try another topic.',
+  typeHelp: 'Someone with them can type it', wanted: 'What they wanted to say', save: 'Save',
+  callFamily: 'Call family', sendHelp: 'Send this link to one person in your family.', callLink: 'Call link',
+  share: 'Send link', hangUp: 'Hang up', starting: 'Starting…', copied: 'Link copied', joinTitle: 'Join my call',
+  justTalk: "Just talk, they can hear you. Hold the button only when they don't understand.",
+  teachTitle: 'Teach it your voice', teachHelp: 'Choose a phrase and record it twice, the way you normally say it. Saved takes stay here if you leave.',
+  addLabel: 'Add something you say often', add: 'Add', saveCopy: 'Save a copy', openCopy: 'Open a copy',
+  copyHelp: 'A copy holds your phrases, how they sound, and any photos. Share it only with family.',
+  copyOpened: 'Opened the copy. Its phrases are ready to use.', copyFailed: "This device couldn't save the copy. Nothing was added.",
+  privacy: "What it learns and any photos stay on this device unless you share a copy. Recordings and phrases go to our server and Sarvam to work out each guess, and our server doesn't keep them.",
+  listenFirst: 'Listen first: {text}', changePicture: 'Change the picture for {text}', delete: 'Delete {text}',
+  confirmDelete: 'Delete “{text}” and its recordings?', added: 'Added “{text}”. Now record it.',
+  pictureTitle: 'Choose a picture', photo: 'Use a photo', close: 'Close', photoFailed: "That photo couldn't be opened. Please try another.",
+  loadingExample: 'Loading a computer-made voice…', exampleHelp: 'Computer-made voice. Which phrase did it say?',
+  exampleFailed: "The example couldn't be opened. Please try again.",
+  waiting: 'Waiting for them to join...', waitingReturn: 'They left the call. Waiting for them to come back...',
+  reconnecting: 'Connection lost. Reconnecting...', hearThem: 'Tap here to hear them', onCall: 'On a call, {time}',
+  callEnded: 'Call ended.', aloneEnded: 'Nobody was on the call, so it ended.', cutOff: 'The call was cut off. Please start it again.',
+} as const;
+export type Message = keyof typeof ENGLISH;
+const PROMPTS: Record<string, Partial<Record<Message, string>>> = {
+  'hi-IN': {
+    websiteLanguage: 'वेबसाइट की भाषा', continue: 'आगे बढ़ें', welcome: 'थोड़ा अभ्यास। अपनों से आसान बात।',
+    languageHelp: 'वेबसाइट की भाषा चुनिए। आपके परिवार वाले अपने फ़ोन पर साफ़ आवाज़ की भाषा चुन सकते हैं।',
+    intro: 'रोज़ की कोई बात आप कैसे कहते हैं, यह सिखाइए। फिर नई रिकॉर्डिंग से आज़माइए और सही बात चुनिए।',
+    teachPhrase: 'एक बात सिखाइए', tryExample: 'उदाहरण आज़माइए', talk: 'बात करें', teach: 'सिखाएँ', testPhrase: 'अपनी बात आज़माइए',
+    choosePhrase: 'आप क्या कहना चाहेंगे?', chooseHelp: 'अभ्यास के लिए एक बात चुनिए। अपनी बात जोड़ने के लिए सिखाएँ पर जाइए।',
+    recordTitle: 'अपने ढंग से कहिए', recordHelp: 'बटन दबाकर बात कहिए, फिर छोड़ दीजिए।',
+    secondHelp: 'एक रिकॉर्डिंग सहेज ली। दूसरी मिसाल से ऐप को आपकी आवाज़ पहचानने में मदद मिलती है। वही बात एक बार और कहिए।',
+    readyHelp: 'दोनों रिकॉर्डिंग सहेज ली हैं। अब नई रिकॉर्डिंग से अपनी बात आज़माइए।',
+    progress: '2 में से {n}', record: 'दबाकर रिकॉर्ड करें', recordAgain: 'दबाकर एक बार और कहिए', recorded: '{n} बार रिकॉर्ड किया',
+    leaveLesson: 'सहेजकर बाहर जाएँ', changePhrase: 'दूसरी बात चुनिए', testHelp: 'अपनी बात फिर कहिए। फिर सही जवाब चुनिए। आपके चुनने तक कुछ बोला नहीं जाएगा।',
+    listening: 'सुन रहे हैं…', thinking: 'सोच रहे हैं…', micReady: 'माइक तैयार है। बटन दबाकर बोलिए।',
+    micDenied: 'कृपया माइक की अनुमति देकर फिर कोशिश करें।', cancelled: 'रिकॉर्डिंग रद्द हुई। दबाकर फिर कोशिश करें।',
+    tooShort: 'थोड़ी देर दबाकर अपनी बात कहिए।', saved: 'सहेज लिया।', learned: 'सीख लिया।',
+    learnedMore: 'सीख लिया। सिखाएँ में एक बार और रिकॉर्ड कीजिए, ताकि बेहतर पहचान सकें।',
+    unsure: 'पक्का नहीं है। शायद इनमें से कोई भी नहीं।', firstTeach: 'पहले एक बात सिखाइए। फिर यहाँ आज़माइए।',
+    back: 'वापस जाएँ', more: 'और सुझाव', otherTopics: 'दूसरे विषय', tapPhrase: 'या किसी बात पर दबाइए',
+    familyFinding: 'आपके परिवार को दिख रहा है कि आप अपनी बात ढूँढ रहे हैं।', noIdeas: 'अभी और सुझाव नहीं हैं। दूसरा विषय चुनिए।',
+    typeHelp: 'साथ बैठा कोई व्यक्ति लिख सकता है', wanted: 'वे क्या कहना चाहते थे', save: 'सहेजें',
+    callFamily: 'परिवार को फ़ोन करें', sendHelp: 'परिवार में किसी एक व्यक्ति को यह लिंक भेजिए।', callLink: 'कॉल का लिंक',
+    share: 'लिंक भेजें', hangUp: 'फ़ोन रखें', starting: 'शुरू कर रहे हैं…', copied: 'लिंक कॉपी हो गया', joinTitle: 'मेरी कॉल में जुड़िए',
+    justTalk: 'बात कीजिए, वे आपको सुन सकते हैं। समझ न आए तभी बटन दबाकर बोलिए।',
+    teachTitle: 'अपनी आवाज़ सिखाइए', teachHelp: 'एक बात चुनकर अपने ढंग से दो बार रिकॉर्ड कीजिए। बाहर जाने पर भी सहेजी रिकॉर्डिंग रहेगी।',
+    addLabel: 'अपनी रोज़ की कोई बात जोड़िए', add: 'जोड़ें', saveCopy: 'एक कॉपी सहेजें', openCopy: 'कॉपी खोलें',
+    copyHelp: 'कॉपी में आपकी बातें, उनकी आवाज़ की पहचान और तस्वीरें हैं। इसे केवल परिवार से साझा करें।',
+    copyOpened: 'कॉपी खुल गई। इसकी बातें इस्तेमाल कर सकते हैं।', copyFailed: 'इस फ़ोन पर कॉपी सहेज नहीं पाए। कुछ नहीं जोड़ा गया।',
+    privacy: 'सीखी हुई बातें और तस्वीरें इसी डिवाइस पर रहती हैं, जब तक आप कॉपी साझा न करें। पहचानने के लिए रिकॉर्डिंग और बातें हमारे सर्वर और Sarvam को जाती हैं। हमारा सर्वर इन्हें नहीं रखता।',
+    listenFirst: 'पहले सुनें: {text}', changePicture: 'इसकी तस्वीर बदलें: {text}', delete: 'मिटाएँ: {text}',
+    confirmDelete: '“{text}” और उसकी रिकॉर्डिंग मिटा दें?', added: '“{text}” जोड़ दिया। अब रिकॉर्ड कीजिए।',
+    pictureTitle: 'तस्वीर चुनिए', photo: 'अपनी तस्वीर लगाएँ', close: 'बंद करें', photoFailed: 'यह तस्वीर नहीं खुली। दूसरी चुनिए।',
+    loadingExample: 'कंप्यूटर की बनाई आवाज़ खोल रहे हैं…', exampleHelp: 'कंप्यूटर की बनाई आवाज़। इसने क्या कहा?',
+    exampleFailed: 'उदाहरण नहीं खुला। फिर कोशिश कीजिए।',
+    waiting: 'उनके जुड़ने का इंतज़ार है…', waitingReturn: 'वे कॉल से चले गए। वापस आने का इंतज़ार है…',
+    reconnecting: 'कनेक्शन टूट गया। फिर जोड़ रहे हैं…', hearThem: 'उन्हें सुनने के लिए यहाँ दबाएँ', onCall: 'कॉल जारी है, {time}',
+    callEnded: 'कॉल खत्म हुई।', aloneEnded: 'कॉल में कोई नहीं था, इसलिए बंद हो गई।', cutOff: 'कॉल कट गई। फिर से शुरू कीजिए।',
+  },
+};
+/** Named values keep word order in the language, not in the caller. */
+export function message(lang: string, key: Message, values: Record<string, string | number> = {}): string {
+  const text = PROMPTS[lang]?.[key] ?? ENGLISH[key];
+  return text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? `{${name}}`));
+}
 export const STARTER_PICTURES = ['come', 'tea', 'water', 'pain', 'medicine', 'love'];
 /** Where to look when every guess was wrong. The ids are also in app/main.py. */
 export const TOPICS = [

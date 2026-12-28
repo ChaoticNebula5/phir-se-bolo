@@ -7,6 +7,9 @@
 <meta name="description" content="Voice calls for people whose speech is hard to understand.">
 <title>Phir Se Bolo</title>
 <link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,22 +21,51 @@
 </svg>
 <header>
   <h1><span lang="hi">फिर से बोलो</span> <small>Phir Se Bolo</small></h1>
-  <nav>
-    <button id="tab-talk" aria-pressed="true">Talk</button>
-    <button id="tab-teach" aria-pressed="false">Teach</button>
-  </nav>
+  <label class="language-control"><span data-i18n="websiteLanguage">Website language</span><select id="lang"></select></label>
 </header>
+<nav id="main-nav" aria-label="Main">
+  <button id="tab-talk" aria-pressed="true" data-i18n="talk">Talk</button>
+  <button id="tab-teach" aria-pressed="false" data-i18n="teach">Teach</button>
+  <button id="tab-test" aria-pressed="false" data-i18n="testPhrase">Test your phrase</button>
+</nav>
 
-<main id="talk">
+<main id="welcome" class="journey" hidden>
+  <p class="step-number">01 / 03</p>
+  <h2 data-i18n="welcome">A little practice. A clearer conversation.</h2>
+  <p data-i18n="languageHelp"></p>
+  <button id="continue" class="dark" data-i18n="continue">Continue</button>
+  <button id="welcome-example" class="line" data-i18n="tryExample">Try an example</button>
+</main>
+
+<main id="lesson" class="journey" hidden>
+  <p class="step-number" id="lesson-step">02 / 03</p>
+  <h2 id="lesson-title"></h2>
+  <p id="lesson-help"></p>
+  <div id="lesson-choices" class="tiles"></div>
+  <section id="lesson-record" hidden>
+    <div id="lesson-phrase"></div>
+    <label for="lesson-progress" id="lesson-count"></label>
+    <progress id="lesson-progress" max="2" value="0"></progress>
+    <button id="lesson-mic" class="dark record-hold"><svg aria-hidden="true"><use href="#i-mic"/></svg><span id="lesson-mic-label"></span></button>
+    <p id="lesson-status" role="status"></p>
+    <button id="lesson-test" class="dark" data-i18n="testPhrase" hidden>Test your phrase</button>
+    <button id="lesson-change" class="line" data-i18n="changePhrase">Choose another phrase</button>
+  </section>
+  <button id="lesson-leave" class="line" data-i18n="leaveLesson">Save and leave</button>
+</main>
+
+<main id="talk" hidden>
   <section class="speak" aria-label="Speak">
     <div id="intro" hidden>
-      <p>Voice calls for people whose speech is hard to understand. Teach it how they say a phrase, and their family hears it said clearly.</p>
+      <p data-i18n="intro"></p>
       <div class="pair">
-        <button id="start" class="dark">Teach it a phrase</button>
-        <button id="try-example">Try an example</button>
+        <button id="start" class="dark" data-i18n="teachPhrase">Teach a phrase</button>
+        <button id="try-example" data-i18n="tryExample">Try an example</button>
       </div>
     </div>
-    <button id="mic" aria-describedby="hold-en"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
+    <p id="test-step" class="step-number" hidden>03 / 03</p>
+    <p id="test-help" data-i18n="testHelp" hidden></p>
+    <button id="mic" aria-describedby="hold test-help"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
     <p class="hold"><b id="hold"></b><span id="hold-en">Hold and speak</span></p>
     <p id="status" role="status"></p>
   </section>
@@ -51,25 +83,25 @@
     <div id="suggested" hidden>
       <h2 id="topic-name"></h2>
       <div id="ideas"></div>
-      <div class="pair"><button id="more">More ideas</button><button id="other-topics">Other topics</button></div>
+      <div class="pair"><button id="more" data-i18n="more">More ideas</button><button id="other-topics" data-i18n="otherTopics">Other topics</button></div>
     </div>
     <div id="all">
-      <h2>Or tap a phrase</h2>
+      <h2 data-i18n="tapPhrase">Or tap a phrase</h2>
       <div id="board" class="tiles"></div>
     </div>
     <details id="tell" hidden>
-      <summary>Someone with them can type it</summary>
-      <form id="tell-form" class="pair"><input id="tell-text" maxlength="200" autocomplete="off" aria-label="What they wanted to say"><button class="dark">Save</button></form>
+      <summary data-i18n="typeHelp">Someone with them can type it</summary>
+      <form id="tell-form" class="pair"><input id="tell-text" maxlength="200" autocomplete="off" aria-label="What they wanted to say" data-i18n-aria="wanted"><button class="dark" data-i18n="save">Save</button></form>
     </details>
-    <button id="back" class="line" hidden>Go back</button>
+    <button id="back" class="line" data-i18n="back" hidden>Go back</button>
   </section>
 
   <section id="callbar" class="callbar" aria-label="Call">
-    <button id="call" class="go"><svg aria-hidden="true"><use href="#i-phone"/></svg>Call family</button>
+    <button id="call" class="go"><svg aria-hidden="true"><use href="#i-phone"/></svg><span data-i18n="callFamily">Call family</span></button>
     <div id="in-call" hidden>
-      <p>Send this link to one person in your family.</p>
-      <input id="link" readonly aria-label="Call link">
-      <div class="pair"><button id="share" class="go">Send link</button><button id="hang-up" class="stop">Hang up</button></div>
+      <p data-i18n="sendHelp">Send this link to one person in your family.</p>
+      <input id="link" readonly aria-label="Call link" data-i18n-aria="callLink">
+      <div class="pair"><button id="share" class="go" data-i18n="share">Send link</button><button id="hang-up" class="stop" data-i18n="hangUp">Hang up</button></div>
     </div>
     <p id="call-status" role="status"></p>
   </section>
@@ -77,26 +109,26 @@
 
 <main id="teach" hidden>
   <section class="how">
-    <h2>Teach it their voice</h2>
-    <p>Record each phrase twice, said the way they normally say it. Two phrases are enough to start.</p>
-    <label>They speak <select id="lang"></select></label>
-    <form id="add"><label for="new">Add something they say often</label><div class="pair"><input id="new" maxlength="200" autocomplete="off" placeholder="chashma de do"><button class="dark">Add</button></div></form>
+    <h2 data-i18n="teachTitle">Teach it your voice</h2>
+    <p data-i18n="teachHelp"></p>
+    <button id="teach-guided" class="dark" data-i18n="teachPhrase">Teach a phrase</button>
+    <form id="add"><label for="new" data-i18n="addLabel">Add something you say often</label><div class="pair"><input id="new" maxlength="200" autocomplete="off" placeholder="chashma de do"><button class="dark" data-i18n="add">Add</button></div></form>
     <div class="pair">
-      <button id="save-copy">Save a copy</button>
-      <button id="open-copy">Open a copy</button>
+      <button id="save-copy" data-i18n="saveCopy">Save a copy</button>
+      <button id="open-copy" data-i18n="openCopy">Open a copy</button>
     </div>
     <input id="copy-file" type="file" accept=".json,application/json" hidden aria-label="Choose a copy">
-    <p>A copy holds their phrases, how they sound, and any photos. Share it only with family.</p>
+    <p data-i18n="copyHelp"></p>
     <p id="teach-status" role="status"></p>
   </section>
   <ul id="list"></ul>
-  <p class="fine">What it learns and any photos stay on this device unless you share a copy. Recordings and phrases go to our server and Sarvam to work out each guess, and our server doesn't keep them.</p>
+  <p class="fine" data-i18n="privacy"></p>
 </main>
 
 <dialog id="pics" aria-labelledby="pics-title">
-  <h2 id="pics-title">Choose a picture</h2>
+  <h2 id="pics-title" data-i18n="pictureTitle">Choose a picture</h2>
   <div id="pic-grid"></div>
-  <div class="pair"><label class="button dark" for="photo">Use a photo</label><input id="photo" type="file" accept="image/*"><button id="pics-close">Close</button></div>
+  <div class="pair"><label class="button dark" for="photo" data-i18n="photo">Use a photo</label><input id="photo" type="file" accept="image/*"><button id="pics-close" data-i18n="close">Close</button></div>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>

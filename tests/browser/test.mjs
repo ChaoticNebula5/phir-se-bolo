@@ -48,42 +48,57 @@ try {
     navigator.mediaDevices.getUserMedia = (...args) => { window.micRequests++; return getUserMedia(...args); };
   });
   await demo.goto(url);
-  await demo.locator('#board button').first().waitFor();
+  await demo.locator('#welcome:visible').waitFor();
+  const fresh = await demo.evaluate(() => new Promise((ok) => {
+    const request = indexedDB.open('phir-se-bolo-2');
+    request.onsuccess = () => {
+      const all = request.result.transaction('phrases').objectStore('phrases').getAll();
+      all.onsuccess = () => {
+        request.result.close();
+        const phrases = all.result.map(({ lang, text, takes, heard, pic }) => ({ lang, text, takes, heard, pic }));
+        phrases.sort((a, b) => `${a.lang}:${a.text}`.localeCompare(`${b.lang}:${b.text}`));
+        ok({ version: 1, phrases });
+      };
+    };
+  }));
   async function copyDownload(page) {
     const pending = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save a copy' }).click();
-    return JSON.parse(readFileSync(await (await pending).path(), 'utf8'));
+    await page.click('#save-copy');
+    const copy = JSON.parse(readFileSync(await (await pending).path(), 'utf8'));
+    // IndexedDB reloads can reorder equal-time starter phrases; copy ordering is not a contract.
+    copy.phrases.sort((a, b) => `${a.lang}:${a.text}`.localeCompare(`${b.lang}:${b.text}`));
+    return copy;
   }
-  await demo.getByRole('button', { name: 'Teach', exact: true }).click();
-  const fresh = await copyDownload(demo);
-  await demo.getByRole('button', { name: 'Talk', exact: true }).click();
-
   const sent = demo.waitForRequest((r) => r.url().endsWith('/api/guess'));
-  await demo.getByRole('button', { name: 'Try an example' }).click();
+  await demo.click('#welcome-example');
   const fixture = (await sent).postDataJSON();
   const guesses = demo.locator('#cards .card');
   await guesses.first().waitFor({ timeout: 45_000 });
   assert.equal(await guesses.count(), 3);
-  assert.match(await demo.locator('#status').textContent(), /computer-made voice/i);
+  assert.match(await demo.locator('#status').textContent(), /कंप्यूटर की बनाई आवाज़/);
   await demo.waitForFunction(() => window.played[0] === true);
   await demo.screenshot({ path: `${shots}example.png` });
   await guesses.filter({ hasText: 'चाय चाहिए' }).click();
   await demo.waitForFunction(() => window.played[1] === true, null, { timeout: 30_000 });
   assert.equal(await demo.evaluate(() => window.micRequests), 0);
   await demo.reload();
-  await demo.locator('#board button').first().waitFor();
-  await demo.getByRole('button', { name: 'Teach', exact: true }).click();
+  await demo.locator('#welcome:visible').waitFor();
+  await demo.click('#continue');
+  await demo.click('#tab-teach');
   assert.deepEqual(await copyDownload(demo), fresh, 'The example changed saved phrases');
   step('two taps play unclear and clear audio with no microphone, without saving the example');
 
   const desktop = await local.newPage({ viewport: { width: 1280, height: 900 } });
   watch('copy desktop', desktop);
   await desktop.goto(url);
+  await desktop.locator('#welcome:visible').waitFor();
+  await desktop.selectOption('#lang', 'en-IN');
+  await desktop.click('#continue');
   await desktop.locator('#board button').first().waitFor();
   await desktop.getByRole('button', { name: 'Teach', exact: true }).click();
-  async function openCopy(page, data, message = /^Opened the copy/) {
+  async function openCopy(page, data, message = /^(Opened the copy|कॉपी खुल गई)/) {
     const picker = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Open a copy' }).click();
+    await page.click('#open-copy');
     await (await picker).setFiles({ name: 'copy.json', mimeType: 'application/json',
       buffer: typeof data === 'string' || Buffer.isBuffer(data) ? Buffer.from(data) : Buffer.from(JSON.stringify(data)) });
     await page.waitForFunction((pattern) => !document.getElementById('open-copy').disabled &&
@@ -100,7 +115,7 @@ try {
   await openCopy(demo, downloaded);
   await demo.reload();
   await demo.locator('#board button').first().waitFor();
-  await demo.getByRole('button', { name: 'Teach', exact: true }).click();
+  await demo.click('#tab-teach');
   const restored = await copyDownload(demo);
   assert.deepEqual(restored.phrases.filter((p) => p.text === incoming.text), [incoming], 'Merge must retain exactly the last eight pairs and the photo');
   assert.deepEqual(restored.phrases.find((p) => p.text === tamil.text), tamil);
@@ -128,6 +143,126 @@ try {
 } finally {
   await local.close();
 }
+// ---- Guided onboarding: real microphone capture and API, with one deliberate failed request ----
+if (!process.argv.includes('--local-features-only')) {
+  const onboarding = await chromium.launch({ args: flags() });
+  const context = await onboarding.newContext(phone);
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const counts = () => page.evaluate(() => new Promise((ok) => {
+    const request = indexedDB.open('phir-se-bolo-2');
+    request.onsuccess = () => {
+      const all = request.result.transaction('phrases').objectStore('phrases').getAll();
+      all.onsuccess = () => { request.result.close(); ok(all.result.filter((p) => p.takes.length).map((p) => p.takes.length)); };
+    };
+  }));
+  try {
+    await page.goto(url);
+    await page.locator('#welcome:visible').waitFor();
+    assert.equal(await page.inputValue('#lang'), 'hi-IN');
+    assert.match(await page.locator('[data-i18n=websiteLanguage]').textContent(), /वेबसाइट/);
+    assert.equal(await page.locator('#lang').getAttribute('size'), null, 'Language selector should be collapsed');
+    await page.selectOption('#lang', 'en-IN');
+    await page.click('#continue');
+    await page.reload();
+    await page.locator('#talk:visible').waitFor();
+    assert.equal(await page.inputValue('#lang'), 'en-IN');
+    assert.equal(await page.locator('#welcome').isVisible(), false);
+    assert.equal(await page.locator('#mic').isVisible(), false, 'First-time main action should be Teach, not an untrained microphone');
+    await page.selectOption('#lang', 'hi-IN');
+    await page.reload();
+    await page.locator('#talk:visible').waitFor();
+    assert.equal(await page.inputValue('#lang'), 'hi-IN');
+    await page.click('#start');
+    await page.locator('#lesson-choices button').nth(0).click();
+    assert.equal(await page.locator('#lesson-count').textContent(), '2 में से 0');
+    // Pointer cancellation must discard a capture, not teach it.
+    await page.locator('#lesson-mic').focus();
+    await page.keyboard.down('Space');
+    await page.locator('#lesson-mic.on').waitFor();
+    await page.locator('#lesson-mic').dispatchEvent('pointercancel');
+    await page.keyboard.up('Space');
+    assert.deepEqual(await counts(), []);
+    assert.equal(await page.locator('#lesson-progress').getAttribute('value'), '0');
+
+    // A failed teaching response leaves progress unchanged and the same button can retry.
+    await page.route('**/api/learn', (route) => route.fulfill({
+      status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Please try again.' }),
+    }), { times: 1 });
+    await hold(page, page.locator('#lesson-mic'), 1500);
+    await page.waitForFunction(() => document.getElementById('lesson-status').textContent === 'Please try again.');
+    assert.deepEqual(await counts(), []);
+    assert.equal(await page.locator('#lesson-progress').getAttribute('value'), '0');
+    await hold(page, page.locator('#lesson-mic'), 2000);
+    await page.waitForFunction(() => document.getElementById('lesson-progress').value === 1, null, { timeout: 30_000 });
+    assert.match(await page.locator('#lesson-help').textContent(), /दूसरी/);
+    assert.deepEqual(await counts(), [1]);
+    await page.click('#lesson-leave');
+    await page.reload();
+    await page.locator('#talk:visible').waitFor();
+    await page.click('#start');
+    assert.equal(await page.locator('#lesson-progress').getAttribute('value'), '1');
+    await page.screenshot({ path: `${shots}onboarding-one.png` });
+    await hold(page, page.locator('#lesson-mic'), 2000);
+    await page.locator('#lesson-test:visible').waitFor({ timeout: 30_000 });
+    assert.equal(await page.locator('#lesson-count').textContent(), '2 में से 2');
+    assert.deepEqual(await counts(), [2]);
+    await page.screenshot({ path: `${shots}onboarding-ready.png` });
+    await page.click('#lesson-test');
+    assert.equal(await page.locator('#test-help').isVisible(), true);
+    assert.equal(await page.locator('#tab-test').getAttribute('aria-pressed'), 'true');
+    const sent = page.waitForRequest((r) => r.url().endsWith('/api/guess'));
+    await hold(page, page.locator('#mic'), 2000);
+    const request = (await sent).postDataJSON();
+    assert.equal(request.phrases.length, 1, 'Testing must work immediately after teaching just one phrase');
+    assert.equal(request.phrases[0].takes.length, 2);
+    await page.locator('#cards .card').first().waitFor({ timeout: 30_000 });
+    assert.deepEqual(await counts(), [2], 'A fresh test must not teach until the speaker picks');
+    assert.match(await page.locator('#status').textContent(), /पक्का नहीं/);
+    await page.screenshot({ path: `${shots}onboarding-test.png` });
+
+    // Home-screen assets and responsive surfaces, including long Tamil text and English fallback.
+    const manifest = await (await page.request.get(`${url}/manifest.webmanifest`)).json();
+    assert.equal(manifest.display, 'standalone');
+    assert.equal(manifest.name, 'Phir Se Bolo');
+    for (const size of [180, 192, 512]) {
+      const response = await page.request.get(`${url}/icon-${size}.png`);
+      assert.equal(response.status(), 200);
+      const png = await response.body();
+      assert.equal(png.readUInt32BE(16), size);
+      assert.equal(png.readUInt32BE(20), size);
+    }
+    await page.click('#tab-talk');
+    await page.selectOption('#lang', 'ta-IN');
+    assert.equal(await page.locator('[data-i18n=websiteLanguage]').textContent(), 'Website language');
+    await page.click('#tab-teach');
+    await page.fill('#new', 'எனக்கு இப்போது கொஞ்சம் தண்ணீர் வேண்டும் தயவுசெய்து கொண்டு வாருங்கள்');
+    await page.locator('#add button').click();
+    await page.locator('#list li').filter({ hasText: 'தயவுசெய்து' }).waitFor();
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const tab of ['teach', 'talk']) {
+        await page.click(`#tab-${tab}`);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tab} overflows at ${width}`);
+        await page.screenshot({ path: `${shots}onboarding-${tab}-${width}.png`, fullPage: true });
+      }
+      await page.click('#start');
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Lesson overflows at ${width}`);
+      await page.screenshot({ path: `${shots}onboarding-choices-${width}.png`, fullPage: true });
+      await page.locator('#lesson-choices button').last().click();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Recording overflows at ${width}`);
+      await page.screenshot({ path: `${shots}onboarding-record-${width}.png`, fullPage: true });
+      await page.click('#lesson-change');
+      await page.click('#lesson-leave');
+    }
+    assert.deepEqual(errors, []);
+    step('onboarding remembers language, cancels and retries, resumes one saved take, hands off after two to a fresh test; layouts and install assets pass');
+  } catch (e) {
+    await page.screenshot({ path: `${shots}failed-onboarding.png`, fullPage: true });
+    throw e;
+  } finally { await onboarding.close(); }
+}
+if (process.argv.includes('--onboarding-only')) process.exit(0);
 if (process.argv.includes('--local-features-only')) process.exit(0);
 
 assert(existsSync(`${tmp}browser-call.wav`), 'First run: uv run --env-file .env python -m tests.browser.voices');
@@ -139,10 +274,12 @@ for (const [i, text] of taught) for (const take of [0, 1]) {
   const page = browser.pages()[0];
   watch('teach', page);
   await page.goto(url);
+  await page.locator('#welcome:not([hidden]), #talk:not([hidden])').waitFor();
+  if (await page.locator('#welcome').isVisible()) await page.click('#continue');
   await page.locator('#board button').first().waitFor();
   await page.click('#tab-teach');
   await hold(page, page.locator('li', { hasText: text }).locator('.rec'), 4000);
-  await page.waitForFunction(() => document.getElementById('teach-status').textContent.startsWith('Saved'), null, { timeout: 20_000 });
+  await page.waitForFunction(() => document.getElementById('teach-status').textContent.startsWith('सहेज लिया'), null, { timeout: 20_000 });
   await browser.close();
 }
 step('taught three phrases, twice each');
@@ -209,7 +346,7 @@ try {
   const idea = speaker.locator('#ideas .card').first(), text = await idea.textContent();
   await idea.click();
   await family.waitForSelector('#finding', { state: 'hidden' });
-  await speaker.waitForFunction(() => document.getElementById('status').textContent.startsWith('Learned'));
+  await speaker.waitForFunction(() => document.getElementById('status').textContent.startsWith('सीख लिया'));
   assert.equal((await examples())[text], (before[text] ?? 0) + 1, 'Did not learn the new phrase');
   step(`learned "${text}" from one example`);
 

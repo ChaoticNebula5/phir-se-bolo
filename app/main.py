@@ -53,7 +53,7 @@ class Phrase(BaseModel):
 
 
 class Attempt(Recording):
-    phrases: Annotated[list[Phrase], Field(min_length=2, max_length=100)]
+    phrases: Annotated[list[Phrase], Field(min_length=1, max_length=100)]
 
 
 class Speech(BaseModel):
@@ -165,7 +165,8 @@ async def guess(a: Attempt):
     near, (heard, (words, known)) = await asyncio.gather(asyncio.to_thread(match.nearest, sound, takes), by_words())
     chances = match.combine(match.score(near), words)
     best = chances.argsort()[::-1][:3]
-    doubt = match.doubt(near, known)
+    # A first phrase can be tested, but without alternatives there is no relative sound evidence.
+    doubt = match.doubt(near, known) if len(near) > 1 else 1.0
     # Only numbers, to tune the cut-off on real voices. Never what was said.
     near.sort()
     log.info("doubt %.2f, known %s, nearest %s", doubt, known, near[:4].round(2).tolist())
