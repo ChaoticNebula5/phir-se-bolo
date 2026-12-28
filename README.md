@@ -4,13 +4,18 @@
 
 **Try it: https://phir-se-bolo.vercel.app**
 
-![The first screen: a big microphone button and picture cards for everyday phrases](docs/images/home.png)
+![The main screen: teach a phrase, try an example, and picture cards for everyday phrases](docs/images/home.png)
 
 Tap **Try an example** to hear a computer-made voice. Tap one of the three guesses to hear it clearly. No microphone permission needed, and the example doesn't change what the app has learned.
 
-1. Under **Teach**, record two or more phrases, twice each.
-2. Under **Talk**, tap **Call family** and open the link on another phone. Use earphones if both are in the same room.
-3. Hold the button, say a phrase and tap the right guess.
+1. Choose **Website language**, then **Continue**. Only the selected language is shown until you open the selector; you can change it later in the header.
+2. Tap **Teach a phrase**, choose a picture card, and record it twice. Progress goes from **0 of 2** to **2 of 2**. Saved takes survive leaving or reloading, so you can resume.
+3. Tap **Test your phrase**, make a fresh recording, and choose the right guess. The test works after just one taught phrase; with no alternatives to compare, it says **I'm not sure**. Testing alone does not teach anything until you choose a guess.
+4. Under **Talk**, tap **Call family** and open the link on another phone. Use earphones if both are in the same room. Hold the button, say a phrase and tap the right guess.
+
+Returning visitors go straight to the main screen. **Teach** manages phrases, pictures, and copies; **Test your phrase** stays in the main navigation. Website language is separate from the family's **Clear voice in** choice. Small prompts are available in Hindi and English; the other nine languages use English for prompts that have not been translated. Their phrase lists remain drafts needing native-speaker review.
+
+You can add the site to your phone's home screen. It includes standalone-app metadata and icons, and requests persistent browser storage where supported. This is not an offline app or a guarantee against data being cleared: keep a family-only copy under **Teach**. Home-screen microphone use still needs checking on physical iPhone and Android devices.
 
 [Watch it on a real call](https://youtu.be/pBIEQ_2zvHU) (29 seconds, filmed before the new design).
 
@@ -128,7 +133,7 @@ npm --prefix web run build
 uv run --env-file .env uvicorn app.main:app --port 8080
 ```
 
-Open http://localhost:8080. Try the example, or record at least two phrases under **Teach**, then switch to **Talk**.
+Open http://localhost:8080. Try the microphone-free example, or follow **Teach a phrase** through two recordings and **Test your phrase**. Add more everyday phrases under **Teach** whenever you like.
 
 ### Calls
 

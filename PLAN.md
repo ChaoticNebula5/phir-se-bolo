@@ -105,10 +105,10 @@ Everything taught is saved in one browser on one device (see [Where things are s
 - Say on the screen that the file holds their phrases and how they sound, so they send it only to family.
 - No server and no accounts. **Done when** a copy from a laptop works on a phone, and a broken file shows a clear message.
 
-**A3. The rest of the speaker's screen in their language** · Owner: _open_ · 28 Dec
-The big words are in 11 languages. The small lines ("Listening...", "I'm not sure...", "Learned it.", "Go back", "More ideas") are only in English. Move them into `languages.ts`, Hindi first. Use English when a language has none.
+**A3. The rest of the speaker's screen in their language** · Owner: _coding agent_ · 28 Dec · Implemented
+Speaker prompts, recording states, navigation, call status, and onboarding are in `languages.ts`, with Hindi translations and per-prompt English fallback for the other languages. Server error messages can still appear in English. P3's native-speaker review remains open.
 
-**A4. Add to the home screen** · Owner: _open_ · 28 Dec, small
+**A4. Add to the home screen** · Owner: _coding agent_ · 28 Dec · Implemented; physical iPhone/Android installation and microphone check pending
 A web manifest, PNG icons made from `web/static/icon.svg` (180, 192, 512) and an `apple-touch-icon`. Name "Phir Se Bolo", colour `#ffc619`. Also call `navigator.storage.persist()`, because browsers can clear saved data on their own: Safari may do it after 7 days without a visit, unless the site is on the home screen. **Done when** it opens full screen on iPhone and Android and the microphone still works.
 
 **A5. Make "I'm not sure" less nervous** · Owner: _open_ · 28 Dec, after P2
@@ -118,13 +118,15 @@ Every guess prints one line with only numbers: `doubt 0.57, known 0.51, nearest 
 **A6. Check the free limits** · Owner: _open_ · small
 Time the first visit after an hour without visitors. Check that two devices don't share one request limit (60 a minute, `protect()` in `app/main.py`).
 
-**A7. Guide first-time visitors from language choice to their first test** · Owner: _open_ · 28 Dec · Priority
+**A7. Guide first-time visitors from language choice to their first test** · Owner: _coding agent_ · 28 Dec · Implemented; P6 visitor check pending
 A first-time visitor found the languages on screen overwhelming, couldn't easily find or understand Teach and Test, and got poor guesses after teaching with just one recording. Take inspiration from Duolingo's mobile onboarding: one decision per screen, one obvious next action, and visible progress.
 - Start with a compact **Website language** selector that shows only the current language until opened. Remember the choice and let visitors change it later from the main screen. Keep this separate from **Clear voice in**, which controls what the listener hears. Put new prompts in `languages.ts` and use A3's English fallback.
 - After language choice, make **Teach a phrase** the main action and keep **Try an example** available without microphone access. Returning visitors should land on the main screen, with Teach and Test easy to find, instead of repeating setup.
 - Guide the visitor through choosing a phrase and recording it twice. Show progress as `0 of 2`, `1 of 2`, and `2 of 2`; after the first successful recording, explain that a second example helps the app recognise their speech. Don't count a failed or cancelled recording, and let people leave and resume without losing a saved take.
 - After the second successful teaching recording, offer **Test your phrase** as the next action. Ask for a fresh recording and show the normal guesses for the speaker to choose from. This is guidance for first-time setup, not a new minimum that blocks existing phrases or calls. Use P2 to measure the benefit before claiming an accuracy improvement.
 - **Done when** the browser test covers the remembered language, the first-to-second recording transition (including retry or resume), the handoff to Test, and the microphone-free example. Use P6 to check whether the flow makes sense without help.
+
+The main screen keeps Teach, Test, and the website language easy to find. Guided teaching saves each take, discards cancelled captures, and leaves progress unchanged on failure. The first phrase can be tested immediately; with only one candidate it is always labelled unsure, without changing the multi-phrase matching thresholds. P2 and P3 still need people, and A5 stays blocked on P2 evidence. No accuracy improvement is claimed.
 
 ### Only if everything above is done
 - Sarvam 105B suggests phrases to teach from a short description of the person's day.
@@ -321,7 +323,7 @@ node tests/browser/test.mjs                                # http://localhost:80
 URL=https://phir-se-bolo.vercel.app node tests/browser/test.mjs   # the live site, after a push
 ```
 
-Screenshots land in `tmp/shots/`. Look at them. To check only the microphone-free example and phrase copies, run `node tests/browser/test.mjs --local-features-only`. It still uses Sarvam for guessing and speaking, but needs no LiveKit or fake microphone recordings.
+Screenshots land in `tmp/shots/`. Look at them. To check only the microphone-free example and phrase copies, run `node tests/browser/test.mjs --local-features-only`. For those checks plus guided onboarding (remembered language, cancelled/failed take, retry, resume, and a fresh test after two takes), run `node tests/browser/test.mjs --onboarding-only`. Both modes still use Sarvam but need no LiveKit or prepared fake microphone recordings; onboarding uses Chromium's synthetic microphone. The full run also tests calls with the prepared computer voices.
 
 **After changing matching or phrases,** run the simulation and compare with the tables in the README:
 

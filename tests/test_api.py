@@ -49,6 +49,20 @@ def test_teach_then_guess(client):
     assert r.json()["sure"] is True
 
 
+@pytest.mark.parametrize("offline", [False, True])
+def test_first_phrase_can_be_tested_without_claiming_certainty(client, monkeypatch, offline):
+    phrases = teach(client)[:1]
+    if offline:
+        async def down(*_):
+            raise TimeoutError
+        monkeypatch.setattr(sarvam, "hear", down)
+    r = client.post("/api/guess", json={"lang": "hi-IN", "audio": audio(word(A, 0.8)), "phrases": phrases})
+    assert r.status_code == 200
+    assert r.json()["guesses"] == [{"index": 0, "chance": 1.0}]
+    assert r.json()["sure"] is False
+    assert r.json()["take"]
+
+
 def test_a_runaway_transcript_does_not_break_guessing(client, monkeypatch):
     phrases = teach(client)
     phrases[0]["heard"] = ["la " * 2000]  # saved by an earlier version
