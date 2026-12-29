@@ -50,7 +50,7 @@ Open http://localhost:8080. After changing anything in `web/src`, run the build 
 ## Every day
 
 - [ ] `git pull --rebase` before you start
-- [ ] **At least one real commit on `main` before midnight IST.** 25 to 28 December are done. Only 29 is left, and a missed day loses the five-day bonus. Commit by 10 PM, not 11:59
+- [ ] **At least one real commit on `main` before midnight IST.** 25 to 28 December are done. Only the 29th is left, and a missed day loses the five-day bonus. Commit by 10 PM, not 11:59
 - [ ] Try the live site: one guess and one call. If it's broken, fixing it comes before any new task
 - [ ] Look at Discord for the day's checkpoint form and for the final submission form
 - [ ] When something new works on the live site, send "Update your project" ([what to fill in](#update-your-project))
@@ -62,7 +62,7 @@ Open http://localhost:8080. After changing anything in `web/src`, run the build 
 | 25 and 26 Dec | Done: idea, guessing, calls, public link, translation, new design, finding untaught phrases |
 | 27 Dec | P1. A1 and A2 |
 | 28 Dec | Prioritise A7 and A3. Run P2 and P3; use P2 results for A5. Fit in A4 if time allows. Watch for the final form |
-| 29 Dec | P1 first, then P2, A8 and P6, all before noon. No new features after noon. README, submit by 8 PM |
+| 29 Dec | A8 to A11 are done. P1 first, then P2 and P6. No new features after noon. README, submit by 8 PM |
 
 ## Tasks
 
@@ -126,15 +126,19 @@ A first-time visitor found the languages on screen overwhelming, couldn't easily
 - After the second successful teaching recording, offer **Test your phrase** as the next action. Ask for a fresh recording and show the normal guesses for the speaker to choose from. This is guidance for first-time setup, not a new minimum that blocks existing phrases or calls. Use P2 to measure the benefit before claiming an accuracy improvement.
 - **Done when** the browser test covers the remembered language, the first-to-second recording transition (including retry or resume), the handoff to Test, and the microphone-free example. Use P6 to check whether the flow makes sense without help.
 
-The main screen keeps Teach, Test, and the website language easy to find. Guided teaching saves each take, discards cancelled captures, and leaves progress unchanged on failure. The first phrase can be tested immediately; with only one candidate it is always labelled unsure, without changing the multi-phrase matching thresholds. P2 and P3 still need people, and A5 stays blocked on P2 evidence. No accuracy improvement is claimed.
+Since A11, the Teach tab is called My phrases, and Test has no tab: it is the next step after teaching a phrase twice. Guided teaching saves each take, discards cancelled captures, and leaves progress unchanged on failure. The first phrase can be tested immediately; with only one candidate it is always labelled unsure, without changing the multi-phrase matching thresholds. P2 and P3 still need people, and A5 stays blocked on P2 evidence. No accuracy improvement is claimed.
 
-**A8. "I need help" always on screen** · Owner: _open_, ask Aargh first in case it's already started · 29 Dec, small
-Another builder asked for this on 28 December. Today "मदद चाहिए" is only inside the washing topic, after "None of these".
-- One clear button on the Talk screen, before and during a call, that never scrolls out of reach. Keep it apart from "Call family" and "Hang up" so nobody taps it by mistake.
-- One tap says the phrase like any other card: `choose()` in `web/src/app.ts`, in the speaker's language, with undo. No guess and no waiting for one. Keep the clip ready so it plays at once.
-- Add the phrase to `languages.ts` for all 11 languages. Reuse the ones already written in the topics, and mark new ones as drafts for P3.
-- It only speaks into the call. It doesn't phone anyone or alert an ambulance, so don't call it "SOS" or "emergency" anywhere.
-- **Done when** one tap reaches the family's side in the browser test, and it fits a 320 px wide screen in Hindi and Tamil.
+**A8. "I need help" always on screen** · Done 29 Dec
+It stays at the top of the Talk screen, before and during a call. One tap says it in the speaker's language, using our own wording for each language (`helpWords()` in `languages.ts`). It only speaks, so never call it "SOS" or "emergency".
+
+**A9. Their own voice** · Done 29 Dec · Still to try: a real old voice note on an iPhone and on Android
+Under My phrases → Speak in your own voice. Needs 10 to 15 seconds of clear talking and a ticked box that the person agreed. `web/src/own-voice.ts` keeps the best 14 seconds. If the voice doesn't answer in 4 seconds, the usual voice speaks for the next minute.
+
+**A10. Teach by talking** · Done 29 Dec
+Under My phrases → Add a phrase. A family member says what the person often asks for, checks the list and adds it.
+
+**A11. Fewer things to press** · Done 29 Dec
+Three steps on the first screen, two tabs instead of three, and the less-used parts of My phrases are closed until tapped.
 
 ### Feedback we got
 
@@ -145,11 +149,8 @@ Another builder asked for this on 28 December. Today "मदद चाहिए"
 | Same | A short guide for Talk and Teach | Live since 28 Dec (A7) |
 | Same | When unsure, show 2 or 3 likely phrases | It already does. "I'm not sure" comes with three guesses |
 | Same | Let the user confirm before it's spoken | It already does: nothing is said until they tap, and the speaker button lets them listen first. They missed it, so in P6 watch whether people notice that button |
-| Same | An always-visible "I need help" | **Not built yet: A8** |
-
-### Only if everything above is done
-- Sarvam 105B suggests phrases to teach from a short description of the person's day.
-- The clear voice sounds like the person did before, from an old recording and only with their consent.
+| Same | An always-visible "I need help" | Live since 29 Dec (A8) |
+| Dhruv, 29 Dec | "I also get confused what to press and where" | A11. Each screen now has one clear next step |
 
 ## Hackathon
 
@@ -162,24 +163,24 @@ Judges decide 90% of the result and leaderboard points 10%. Both use the same fi
 | Question | Where we stand | What would help |
 |---|---|---|
 | **Does it work?** Someone can use the main feature from start to finish | Yes, on the live site, and in two taps without a microphone | P1 |
-| **Sarvam depth** Sarvam is at the heart, not one small call | Five products, each with a real job | Say why each one is needed |
+| **Sarvam depth** Sarvam is at the heart, not one small call | Eight products, each with a real job | Say why each one is needed |
 | **Usefulness** It solves a real problem for the track | Calls stop when nobody understands | P2 |
 | **Originality** | It learns one person, instead of asking the person to speak better | Show the topic flow in the video |
-| **Polish** Easy to use, clear README and demo | New design, guided start, README with pictures | P6, A8 |
+| **Polish** Easy to use, clear README and demo | New design, guided start, README with pictures | P6 |
 
 | Points | For | Status |
 |---|---|---|
 | 10 → 30 → 50 | Started, Building, Shipped. Only the latest counts | Building. Shipped comes with the final submission |
-| 10 each for the first 3 products, then 5 each | Products the code really uses | 5 products: 40 |
+| 10 each for the first 3 products, then 5 each | Products the code really uses | 5 counted: 40. Three more are in the code: 15 after the next update |
 | 5 a day, plus 15 for all five days | Commits in the public repo | 25 to 28 done. The 29th is worth 20 |
 | 2 per language, up to 10 | Indian languages that work in the app | 10 in the menu, plus English |
 | 10 | Live link | Sent |
 | 10, plus 5 for a README with setup steps | Demo video | Sent |
-| 4 per post, up to 5 a day | Posts about the build | 3 counted. Room for 5 on the 28th and 5 on the 29th |
+| 4 per post, up to 5 a day | Posts about the build | 5 counted. Room for 5 on the 29th |
 | 10, once | Product feedback form | Done |
 | up to 50 | The five questions above | 46 of 50 |
 
-**On 28 December, evening:** 203 points, rank 652. Still open: 40 for posts, 20 for the last commit and streak, 20 for the final submission.
+**On 29 December, morning:** 211 points, rank 659. Still open: 20 for the last commit and streak, 15 for the three new products, 20 for posts, 20 for the final submission.
 
 ### Update your project
 
@@ -190,7 +191,7 @@ On the hackathon page, "Send your update". Reviews take about 3 hours and stop f
 | GitHub repo | `https://github.com/ChaoticNebula5/phir-se-bolo` |
 | Live link | `https://phir-se-bolo.vercel.app` |
 | Demo video | `https://youtu.be/B9UAhwTOQHU` (55 seconds, sent on 28 December) |
-| Products | Sarvam 105B, Sarvam Prism, Saaras, Bulbul, Mayura / Sarvam Translate |
+| Products | Sarvam 105B, Sarvam Prism, Saaras, Bulbul, Mayura / Sarvam Translate, and new on 29 December: Dictate, Content Studio (voice cloning), Token Factory |
 
 Tick only what the code uses. This is **not** the final submission.
 
@@ -200,7 +201,7 @@ Tick only what the code uses. This is **not** the final submission.
 >
 > **Solution:** A calling app that learns how one person says their everyday phrases. When a word isn't clear on a call, they hold a button and say it again. They tap the right one from three guesses, and the family hears it in a clear voice, in their own language if they want. If all three are wrong, they pick a topic from pictures and find the phrase there. The family only opens a link.
 >
-> **Sarvam products:** Saaras v4 writes down what the unclear speech sounds like. Prism decides which saved phrase it most likely is, and sorts the phrases of a topic by sound. Bulbul v4 Flash says the chosen phrase clearly into the call. Mayura translates it for family who speak another language. Sarvam 105B suggests new phrases when none of ours is right.
+> **Sarvam products:** Saaras v4 writes down what the unclear speech sounds like. Prism decides which saved phrase it most likely is, and sorts the phrases of a topic by sound. Bulbul v4 Flash says the chosen phrase clearly into the call. Mayura translates it for family who speak another language. Sarvam 105B suggests new phrases when none of ours is right, and DeepSeek on Token Factory takes over if it is slow. Dictate turns a family member's description into phrases to teach. Voice cloning says the phrase in the person's own voice, from an old recording and with their consent.
 >
 > **How it's connected:** The browser records the person and sends it to our Python server. The server calls Saaras, then gives that text and the saved phrases to Prism. We combine Prism's answer with our own sound matching and show three guesses. The tapped phrase goes to Bulbul, and that audio plays into the live call and shows as text on the family's phone.
 >
@@ -269,6 +270,7 @@ The form comes through Discord 1 or 2 days before the end. Only this one counts 
 | What if it's wrong? | Nothing is said until the person taps. They can listen first, and a wrong tap can be undone |
 | Why not let AI guess freely? | It would put words in someone's mouth. We tried free suggestions from what was heard and it copied nonsense, so now it only offers clean phrases |
 | What do you store? | Nothing on our server. What it learned stays in the person's browser |
+| Isn't copying a voice risky? | It needs the person's consent, it only says phrases they tap, and the family sees that it's a computer copy. The recording stays on their device |
 | What does the family need? | A browser and the link |
 
 ## How it works
@@ -278,12 +280,13 @@ The README explains the idea. This is the map for changing it.
 | File | Job |
 |---|---|
 | `app/match.py` | Sound fingerprints (MFCC), comparison (dynamic time warping), joining the two scores |
-| `app/sarvam.py` | Every call to Sarvam: Saaras, Prism, Bulbul, Mayura, 105B |
+| `app/sarvam.py` | Every call to Sarvam: Saaras, Prism, Bulbul, Mayura, 105B, Dictate, voice cloning, Token Factory |
 | `app/main.py` | FastAPI routes, input checks, request limits |
 | `app/calls.py` | Passes for joining a LiveKit call |
 | `web/src/call.ts` | The call itself, used by both sides |
 | `web/src/join.ts` | The family's page, opened from the link |
-| `web/src/app.ts` | Recording, Teach and Talk screens, storage in the browser |
+| `web/src/app.ts` | Recording, Talk and My phrases screens, storage in the browser |
+| `web/src/own-voice.ts` | Reads an old recording, keeps the part with most talking, saves it in the browser |
 | `web/src/languages.ts` | First phrases, topics with their phrases, and the speaker's words on screen, for each language |
 | `web/src/pictures.ts` | The drawings, and which words pick which drawing |
 | `web/src/shared.ts` | Small helpers used by both pages |
@@ -298,8 +301,10 @@ The README explains the idea. This is the map for changing it.
 | `POST /api/learn` | `lang`, `audio` | `take` (fingerprint), `heard` |
 | `POST /api/guess` | `lang`, `audio`, `phrases` | `guesses` (top 3), `sure`, `take`, `heard` |
 | `POST /api/say` | `lang`, `text` | `audio` |
+| `POST /api/own-voice` | `lang`, `text`, `audio` (5 to 15 s), `agreed: true` | `audio` |
+| `POST /api/list` | `lang`, `audio` | `phrases` to check before adding |
 | `POST /api/translate` | `lang`, `to`, `text` | `text`. Also fixes Hindi typed in English letters |
-| `POST /api/ideas` | `lang`, `topic`, `heard`, `phrases`, `more` | `phrases`, closest in sound first. `more` adds new ones from 105B |
+| `POST /api/ideas` | `lang`, `topic`, `heard`, `phrases`, `more` | `phrases`, closest in sound first. `more` adds new ones from 105B, or DeepSeek if that fails |
 | `POST /api/call` | `room`, or nothing to start a new call | `url`, `token`, `room` |
 
 `audio` is base64 WAV, 16 kHz, mono, 16-bit.
@@ -309,10 +314,11 @@ The README explains the idea. This is the map for changing it.
 | What | Where | Who can see it |
 |---|---|---|
 | Phrases, sound fingerprints, what Saaras heard, pictures | The browser's IndexedDB `phir-se-bolo-2`, table `phrases` | Only this browser on this device |
+| The old recording for "their own voice" | IndexedDB `phir-se-bolo-voice`. Not in a copy | Same. Sent to our server and Sarvam for each new phrase |
 | Chosen language, "Clear voice in" | `localStorage` | Same |
 | Recordings | Nowhere | Sent to our server and Sarvam for one answer |
 
-**So everyone who opens the site starts fresh.** They get the same first picture cards, which can be tapped straight away, but the app knows nobody's voice yet. This is on purpose: Dadi's recordings only help with Dadi's voice, and would make guesses worse for anyone else. A private window, another browser or another phone also starts fresh. **Try an example** works without teaching; **Save a copy** and **Open a copy** under Teach move phrases, examples, and photos without a server.
+**So everyone who opens the site starts fresh.** They get the same first picture cards, which can be tapped straight away, but the app knows nobody's voice yet. This is on purpose: Dadi's recordings only help with Dadi's voice, and would make guesses worse for anyone else. A private window, another browser or another phone also starts fresh. **Try an example** works without teaching; **Save a copy** and **Open a copy** under My phrases move phrases, examples, and photos without a server.
 
 If you change what is saved, keep old data working: people may already have phrases.
 
@@ -322,7 +328,7 @@ If you change what is saved, keep old data working: people may already have phra
 2. The speaker sends two sounds: their microphone all the time, and a second one for the clear voice, silent until used.
 3. A tapped phrase goes as a small message (`phrase`: text, language, picture name), and the clear voice plays into the second sound.
 4. While the speaker looks for words, a `finding` message with the topic goes to the family.
-5. If the family chose another language, their page mutes the clear voice, translates the text and plays Bulbul itself.
+5. If the family chose another language, their page mutes the clear voice, translates the text and plays Bulbul itself. With "their own voice", the speaker's page does it instead: the family's page sends its language (`hear-in`), and the translated own voice plays into the call.
 6. A call has two people at most and ends after 10 minutes alone.
 
 ## Checking your work
@@ -342,6 +348,7 @@ npx --prefix tests/browser playwright install chromium
 uv run --env-file .env python -m tests.browser.voices     # once, makes the recordings
 
 node tests/browser/test.mjs                                # http://localhost:8080 must be running
+node tests/browser/own-voice.mjs                           # their own voice, also in a call
 URL=https://phir-se-bolo.vercel.app node tests/browser/test.mjs   # the live site, after a push
 ```
 
@@ -373,6 +380,7 @@ uv run --env-file .env python -m scripts.simulate ta-IN bn-IN     # other langua
 Yellow, black, green and red, like an STD/PCO phone booth, with one typeface (Anek) for every script. Keep it that way:
 
 - Black means press, green means call, red means recording or hang up. Nothing else is red.
+- **One clear next step on each screen,** as the black button. Two people got confused about what to press. Put rarely used things behind a closed row, and don't add a button without checking what can go.
 - White is only for things you can tap, type in or read as an answer.
 - No gradients, shadows, emoji, or decoration that doesn't say something. New drawings go in `pictures.ts` with the same thick black outline.
 - The person using it may be old, may not read well, and may have a shaky hand. Big targets, few words, pictures first.
@@ -406,4 +414,6 @@ Only I can open Vercel (hosting, logs, live keys) and the live LiveKit project. 
 - **Two people per call:** LiveKit Cloud let a third person in despite our limit, so `app/calls.py` checks who is on the call before giving out a pass. Keep that check.
 - **Phrases stay on each device.** One person's recordings only help with their own voice.
 - **105B never sees what was heard.** It copied the wrong words into its suggestions. It writes clean phrases, and Prism sorts them by sound.
+- **Their own voice isn't in a copy.** Copies get sent around, and a voice recording is more private than phrases.
+- **The help phrase is never machine-translated.** Mayura turned it into a question in Telugu.
 - **Guesses are always shown,** even with "I'm not sure", because the right phrase is often there.

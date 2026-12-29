@@ -4,20 +4,23 @@
 
 **Try it: https://phir-se-bolo.vercel.app**
 
-![The main screen: teach a phrase, try an example, and picture cards for everyday phrases](docs/images/home.png)
+<img src="docs/images/home.png" width="300" alt="The first screen: teach a few phrases, hold the button on a call, tap what you meant">
 
-Tap **Try an example** to hear a computer-made voice. Tap one of the three guesses to hear it clearly. No microphone permission needed, and the example doesn't change what the app has learned.
+**To see it without a microphone,** tap **See an example**. It plays a computer-made unclear voice. Tap one of the three guesses to hear it clearly. Nothing is saved.
 
-1. Choose **Website language**, then **Continue**. Only the selected language is shown until you open the selector; you can change it later in the header.
-2. Tap **Teach a phrase**, choose a picture card, and record it twice. Progress goes from **0 of 2** to **2 of 2**. Saved takes survive leaving or reloading, so you can resume.
-3. Tap **Test your phrase**, make a fresh recording, and choose the right guess. The test works after just one taught phrase; with no alternatives to compare, it says **I'm not sure**. Testing alone does not teach anything until you choose a guess.
-4. Under **Talk**, tap **Call family** and open the link on another phone. Use earphones if both are in the same room. Hold the button, say a phrase and tap the right guess.
+**To use it:**
 
-Returning visitors go straight to the main screen. **Teach** manages phrases, pictures, and copies; **Test your phrase** stays in the main navigation. Website language is separate from the family's **Clear voice in** choice. Small prompts are available in Hindi and English; the other nine languages use English for prompts that have not been translated. Their phrase lists remain drafts needing native-speaker review.
+1. Tap **Start** and pick a phrase. Hold the button and say it your way, twice.
+2. Tap **Test your phrase**, say it once more, and tap the right guess.
+3. Tap **Call family** and send the link. When they don't understand you, hold the button, say it again and tap what you meant. If both phones are in one room, use earphones.
 
-You can add the site to your phone's home screen. It includes standalone-app metadata and icons, and requests persistent browser storage where supported. This is not an offline app or a guarantee against data being cleared: keep a family-only copy under **Teach**. Home-screen microphone use still needs checking on physical iPhone and Android devices.
+There are two tabs. **Talk** is for calls. **My phrases** is where you add phrases, change pictures, use your own voice or move everything to another phone. Next time, the app opens straight on **Talk**.
 
-[Watch the demo](https://youtu.be/B9UAhwTOQHU) (55 seconds, recorded in the live app, with computer-made voices).
+You can change the website language at the top at any time. The family picks the language they hear on their own screen. The app's own buttons and hints are in Hindi and English, and parts are still in English for the other nine languages.
+
+You can add the site to your phone's home screen. It still needs internet. Browsers can clear saved data, so keep a copy under **My phrases**.
+
+[Watch the demo](https://youtu.be/B9UAhwTOQHU) (55 seconds, recorded in the live app on 28 December, with computer-made voices). The first screens have become simpler since then.
 
 Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 
@@ -39,6 +42,12 @@ Built for the Sarvam Year-End Hackathon 2026, **Call Family More** track.
 **In another language:** the family can choose to hear the clear voice in any of the 11 languages. The phrase is translated, spoken in that language, and shown with the original words underneath. If translation fails, they hear the original.
 
 **When every guess is wrong:** only the speaker knows what they meant, so asking the family to type it wouldn't help. Instead they tap **None of these** and pick a topic from pictures: food, pain, washing, family, home or rest. The app shows common phrases for that topic, with the ones that sound closest to what they just said first. **More ideas** asks Sarvam 105B for new ones. Whatever they tap is said into the call, and the app remembers how they said it. Meanwhile the family's screen shows the topic, so they can help with a yes or no question.
+
+**I need help** is always at the top of the Talk screen, before and during a call. One tap says it in a clear voice. It only speaks. It doesn't phone or alert anyone.
+
+**In their own voice:** if the family has an old recording from when the speech was clear, such as a WhatsApp voice note, the app can say the phrases in a computer copy of that voice, in the family's language too. The person has to agree first, and the family's screen says it's a computer copy. If that voice is slow or unavailable, the usual clear voice speaks instead.
+
+**Teach by talking:** instead of typing, a family member can say what the person often asks for, like "she asks for tea, then says turn off the fan". The app turns it into phrases, and they check the list before adding it.
 
 **Without speaking:** every phrase is a picture card that can be tapped to say it. The small speaker button beside each guess plays it to the person first, without sending it to the call. A card can use one of our drawings or the family's own photo.
 
@@ -72,6 +81,9 @@ If Sarvam's speech recognition can't be reached, the sound match works alone. If
 | Prism | Gives each saved phrase a probability, and says whether it was a known phrase at all. Sorts the phrases of a topic by sound |
 | Bulbul v4 Flash | Says the chosen phrase clearly, in 11 languages |
 | Sarvam 105B | Thinks of more phrases about a topic when none of ours is right |
+| Token Factory (DeepSeek V4.1 Flash) | Does the same job if Sarvam 105B is slow or down, so "More ideas" still works |
+| Dictate | Turns a family member's description into a list of phrases |
+| Voice cloning | Says the phrase in the person's own voice, from a short old recording |
 | Mayura | Translates phrases for the family. The transliteration API next to it turns English letters into Indian scripts |
 
 Calls use [LiveKit](https://livekit.com): [`web/src/call.ts`](web/src/call.ts) in the browser, and [`app/calls.py`](app/calls.py) to hand out short-lived passes. Each call has a random code and room for two people.
@@ -133,7 +145,7 @@ npm --prefix web run build
 uv run --env-file .env uvicorn app.main:app --port 8080
 ```
 
-Open http://localhost:8080. Try the microphone-free example, or follow **Teach a phrase** through two recordings and **Test your phrase**. Add more everyday phrases under **Teach** whenever you like.
+Open http://localhost:8080. Try the microphone-free example, or tap **Start** and record a phrase twice. Add more under **My phrases**.
 
 ### Calls
 
@@ -150,9 +162,11 @@ Tests: `uv run python -m pytest`. A full run in real browsers is in `tests/brows
 
 ## Privacy
 
-What the app learns (sound fingerprints and text, not the audio) is saved in the browser on that device. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam. The app does not upload personal photos. During a call, live audio, the tapped phrases and the chosen topic pass through LiveKit. This app does not record calls or send LiveKit any names.
+What the app learns (sound fingerprints and text, not the audio) is saved in the browser on that device. A family member's spoken list goes to our server and Sarvam once, and only the phrases they add are saved. For each guess, the recording and the saved examples go to our server, which does not keep them. The recording and the text of the phrases are sent to Sarvam. The app does not upload personal photos. During a call, live audio, the tapped phrases and the chosen topic pass through LiveKit. This app does not record calls or send LiveKit any names.
 
-To move what the app learned, use **Teach → Save a copy**, then **Teach → Open a copy** on the other device. A copy contains the phrases, how they sound, and any photos, so share it only with family. Opening a copy is local and merges phrases with the same language and text, retaining the last eight examples. An invalid copy changes nothing.
+The old recording for "their own voice" is the one piece of audio the app saves. It stays in that browser, and isn't part of a copy. It is sent to our server and Sarvam each time a new phrase is spoken in that voice. Our server doesn't keep it, and we don't create a saved voice at Sarvam. **Remove it** deletes it from the device.
+
+To move what the app learned, use **My phrases → Use this on another phone → Save a copy**, then **Open a copy** on the other device. A copy contains the phrases, how they sound, and any photos, so share it only with family. Opening a copy is local and merges phrases with the same language and text, retaining the last eight examples. An invalid copy changes nothing.
 
 ## Status
 
@@ -162,6 +176,8 @@ To move what the app learned, use **Teach → Save a copy**, then **Teach → Op
 - [x] Live call between a laptop and a phone on different networks
 - [x] Public link
 - [x] Family can hear phrases in another language (tested Hindi to Tamil between two browsers; translations not checked by native speakers yet)
+- [x] "I need help" button, teaching by talking, and phrases in the person's own voice (tested in browsers with computer-made voices)
+- [ ] Ask families whether the copied voice really sounds like the person
 - [ ] Live call between two phones, including an iPhone
 - [ ] Test with people who have unclear speech, with their consent
 - [ ] Native speakers check the phrases outside Hindi and English. They are drafts
