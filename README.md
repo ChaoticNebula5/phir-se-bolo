@@ -2,7 +2,11 @@
 
 **Phone calls for people with unclear speech.** After a stroke, many people know exactly what they want to say, but the words come out slurred. On a call, the family keeps asking "phir se bolo" (say it again), and calls get harder for everyone. This app learns how one person says their everyday phrases. When they aren't understood, they say it again, tap what they meant, and the family hears it in a clear voice, in their own language.
 
-**Try it: https://phir-se-bolo.vercel.app** · **[Watch the demo](https://youtu.be/B9UAhwTOQHU)**
+**Try it: https://phir-se-bolo.vercel.app** · **[Watch the demo](https://youtu.be/G6BiEXfn7Wg)** (under 2 minutes)
+
+[![Two phones on a call. Papa tapped "I want tea" in Hindi, and Ravi's phone shows and says it in Gujarati](docs/images/demo.jpg)](https://youtu.be/G6BiEXfn7Wg)
+
+The demo was filmed on two iPhones with the live app, with a few screens captured straight from it. The unclear speech is acted by our team, and waiting time is shortened.
 
 Built by team avengerZ for the Sarvam Year-End Hackathon 2026, **Call Family More** track. It works in the browser on a phone or laptop, with nothing to install.
 
