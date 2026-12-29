@@ -114,6 +114,14 @@ async def translate(text: str, lang: str, to: str) -> str:
     return text
 
 
+async def say_as(text: str, lang: str, clip: bytes) -> str:
+    """Voice cloning: say it like the person in the clip. The clip goes along each time, so no voice is saved."""
+    out = await _client().voice_cloning.convert(
+        ref_audio=("clip.wav", clip, "audio/wav"), text=text, language_code=lang, speech_sample_rate=24000
+    )
+    return out.audio_b64
+
+
 async def say(text: str, lang: str, **options) -> str:
     """Bulbul: say it clearly. Returns base64 WAV."""
     out = await _client().text_to_speech.convert(

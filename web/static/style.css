@@ -118,6 +118,10 @@ dialog::backdrop { background: #1a1710b3; }
 #pic-grid button { padding: 10px; } #pic-grid .pic { width: 100%; }
 #photo { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; } label:has(+ #photo:focus-visible) { outline: 4px solid var(--ink); outline-offset: 3px; }
 
+#own { border-block: 2px solid var(--ink); } #own[open] { padding-bottom: 16px; } #own > :not(summary) { margin-top: 12px; } #own > .fine { padding: 0; }
+.how .tick { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-bottom: 8px; } .tick input { flex: none; width: 28px; height: 28px; min-height: 0; margin: 0; }
+#own-status { font-weight: 650; } #own-status:empty { display: none; }
+
 /* ---- The family's page ---- */
 #family { display: flex; flex-direction: column; min-height: calc(100dvh - 90px); }
 #hint { padding: 36px 0; font-size: 21px; } #hint h2 { font-size: 38px; font-weight: 800; line-height: 1.1; margin-bottom: 16px; }

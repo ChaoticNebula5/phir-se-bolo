@@ -10,7 +10,7 @@ let call: Call | undefined, speaker: AudioContext | undefined, latest = 0;
 
 hearIn.append(...languageOptions());
 hearIn.value = localStorage.hearIn ?? '';
-hearIn.onchange = () => { localStorage.hearIn = hearIn.value; call?.muteClear(!!hearIn.value); };
+hearIn.onchange = () => { localStorage.hearIn = hearIn.value; call?.muteClear(!!hearIn.value); call?.tellHearIn(); };
 
 if (!/^[\w-]{16}$/.test(code)) {
   join.hidden = $('hear').hidden = true;
@@ -39,7 +39,7 @@ join.onclick = async () => {
   };
   try {
     call = await startCall({
-      code, mic: mic.getAudioTracks()[0], onEnd: done, onPhrase: hear,
+      code, mic: mic.getAudioTracks()[0], onEnd: done, onPhrase: hear, hearIn: () => hearIn.value,
       onStatus: (t) => { status.textContent = t; },
       onFinding: (id) => {
         finding.hidden = id === null;
@@ -56,15 +56,19 @@ join.onclick = async () => {
 };
 
 /** Show the phrase, and when they chose another language, translate it and say it in that one. */
-async function hear({ text, lang, pic }: Phrase) {
+async function hear({ text, lang, pic, own, heard }: Phrase) {
   const turn = ++latest, to = hearIn.value;
-  const other = !!to && to !== lang;
+  playing?.stop();
+  const ready = heard?.lang === to ? heard : undefined; // already in our language, in their own voice
+  const other = !!to && to !== lang && !ready;
   call?.muteClear(other);
   finding.hidden = $('hint').hidden = true;
-  const words = el('span', { textContent: text, lang });
+  const words = el('span', { textContent: ready?.text ?? text, lang: ready?.lang ?? lang });
   const card = el('div', {});
   if (pic) card.append(picture(pic));
   card.append(words);
+  if (ready) card.append(el('small', { textContent: text, lang }));
+  if (own && !other) card.append(el('small', { className: 'own', textContent: 'A computer copy of their own voice' }));
   said.prepend(card);
   while (said.children.length > 4) said.lastChild?.remove();
   if (!other) return;

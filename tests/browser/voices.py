@@ -4,12 +4,18 @@ Run: uv run --env-file .env python -m tests.browser.voices
 """
 
 import asyncio
+import base64
 import io
 import wave
 
+from app import sarvam
 from scripts.simulate import PHRASES, TMP, record
 
 SAY = [0, 1, 3]  # when are you coming, I want tea, give water
+OLD = (
+    "बेटा, आज सुबह मैं बाज़ार गई थी। वहाँ बहुत अच्छे आम मिले, तो मैंने दो किलो ले लिए। "
+    "शाम को घर आ जाना, मैं आमरस बनाऊँगी और हम सब साथ बैठकर खाएँगे।"
+)  # stands in for an old voice note
 QUIET = 12  # seconds before the phrase in the call recording, while the test connects both sides
 
 
@@ -21,6 +27,7 @@ def wav(name: str, frames: bytes, before: float = 0.5, after: float = 5) -> None
 
 async def main() -> None:
     TMP.mkdir(exist_ok=True)
+    (TMP / "browser-old.wav").write_bytes(base64.b64decode(await sarvam.say(OLD, "hi-IN")))
     for i in SAY:
         for t in range(3):
             with wave.open(io.BytesIO(await record("hi-IN", PHRASES[i], "worn consonants", i, t))) as w:

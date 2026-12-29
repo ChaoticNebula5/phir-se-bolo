@@ -119,6 +119,24 @@
     </div>
     <input id="copy-file" type="file" accept=".json,application/json" hidden aria-label="Choose a copy">
     <p data-i18n="copyHelp"></p>
+    <details id="own">
+      <summary data-i18n="ownTitle">Speak in your own voice</summary>
+      <p data-i18n="ownHelp"></p>
+      <div id="own-add">
+        <label class="tick"><input id="own-agree" type="checkbox"><span data-i18n="ownAgree"></span></label>
+        <div class="pair">
+          <button id="own-choose" data-i18n="ownChoose">Choose a recording</button>
+          <button id="own-record" class="record-hold" data-i18n="ownRecord">Hold and talk</button>
+        </div>
+        <input id="own-file" type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav" hidden aria-label="Choose a recording">
+      </div>
+      <div id="own-ready" class="pair" hidden>
+        <button id="own-hear"><svg aria-hidden="true"><use href="#i-sound"/></svg><span data-i18n="ownHear">Hear it</span></button>
+        <button id="own-remove" data-i18n="ownRemove">Remove it</button>
+      </div>
+      <p id="own-status" role="status"></p>
+      <p class="fine" data-i18n="ownPrivacy"></p>
+    </details>
     <p id="teach-status" role="status"></p>
   </section>
   <ul id="list"></ul>

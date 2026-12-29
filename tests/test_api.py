@@ -229,3 +229,39 @@ def test_ideas_still_come_without_prism(client, monkeypatch):
 
 def test_ideas_need_a_known_topic(client):
     assert ideas(client, topic="politics").status_code == 422
+
+
+@pytest.fixture
+def cloner(monkeypatch):
+    sent = []
+
+    class Cloning:
+        async def convert(self, **options):
+            sent.append(options)
+            return SimpleNamespace(audio_b64="b3du")
+
+    monkeypatch.setattr(sarvam, "_client", lambda: SimpleNamespace(voice_cloning=Cloning()))
+    return sent
+
+
+def own_voice(client, seconds=10, **extra):
+    clip = audio(word(A, seconds))
+    return client.post("/api/own-voice", json={"lang": "ta-IN", "text": "டீ வேணும்", "audio": clip, "agreed": True} | extra)
+
+
+def test_own_voice_sends_the_clip_and_saves_no_voice(client, cloner):
+    assert own_voice(client).json() == {"audio": "b3du"}
+    assert cloner[0]["language_code"] == "ta-IN" and cloner[0]["text"] == "டீ வேணும்"
+    assert cloner[0]["ref_audio"][1][:4] == b"RIFF" and "voice_id" not in cloner[0]
+
+
+@pytest.mark.parametrize("agreed", [False, None])
+def test_own_voice_needs_their_yes(client, cloner, agreed):
+    assert own_voice(client, agreed=agreed).status_code == 422
+    assert not cloner
+
+
+@pytest.mark.parametrize("seconds", [2, 20])
+def test_own_voice_needs_a_usable_length(client, cloner, seconds):
+    assert own_voice(client, seconds).status_code == 400
+    assert not cloner

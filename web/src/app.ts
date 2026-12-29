@@ -1,6 +1,7 @@
 import { type BackupPhrase, makeCopy, MAX_EXAMPLES, readCopy } from './backup';
 import type { Call } from './call';
 import { LANGUAGES, message, type Message, STARTER_PICTURES, TOPICS } from './languages';
+import { loadClip, mostTalking, readAudio, removeClip, saveClip, SHORTEST } from './own-voice';
 import { guessPicture, PICTURES } from './pictures';
 import { $, el, languageOptions, picture, post, translate } from './shared';
 
@@ -136,7 +137,7 @@ function wav(pcm: Float32Array) {
   return btoa(out);
 }
 /** Hold to record (mouse, touch, space or enter). */
-function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (audio: string) => Promise<void>) {
+function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (audio: string, pcm: Float32Array) => Promise<void>, longest = 9_000) {
   let chunks: Float32Array[] | null = null, held = false, timer = 0;
   const start = async () => {
     if (held || button.disabled) return;
@@ -158,7 +159,7 @@ function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (aud
       };
       button.classList.add('on');
       status.textContent = ui('listening');
-      timer = window.setTimeout(() => void stop(), 9_000);
+      timer = window.setTimeout(() => void stop(), longest);
     } catch { held = false; status.textContent = ui('micDenied'); }
   };
   const stop = async (cancelled = false) => {
@@ -177,7 +178,7 @@ function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (aud
     let at = 0; for (const c of got) { raw.set(c, at); at += c.length; }
     try {
       const pcm = await to16k(raw, mic!.ctx.sampleRate);
-      await done(wav(pcm));
+      await done(wav(pcm), pcm);
     } catch (e) { status.textContent = (e as Error).message; }
     finally { button.disabled = false; }
   };
@@ -201,18 +202,51 @@ async function playExampleAudio(ctx: AudioContext, audio: string) {
   source.connect(ctx.destination);
   source.start();
 }
+const bytes = async (audio: string) => (await fetch(`data:audio/wav;base64,${audio}`)).arrayBuffer();
+
+let ownClip = await loadClip(); // with this, phrases are said in a copy of their own voice
+let ownRest = 0; // when it fails, use the usual voice for a minute instead of making them wait each time
+const own = new Map<string, Promise<string>>();
+function inOwnVoice(text: string, lang: string) {
+  const key = lang + text;
+  if (!own.has(key)) {
+    own.set(key, post<{ audio: string }>('/api/own-voice', { text, lang, audio: ownClip, agreed: true }).then((r) => r.audio));
+    own.get(key)!.catch(() => own.delete(key));
+  }
+  return own.get(key)!;
+}
+/** The phrase in their own voice, and in the family's language too if they chose another one. */
+async function ownVoice(text: string, lang: string, justForThem = false) {
+  if (Date.now() < ownRest) throw new Error('resting');
+  const to = justForThem ? '' : call?.familyWants() ?? '';
+  const inTheirs = async () => {
+    const translated = await translate(text, lang, to);
+    return { text: translated, lang: to, audio: await inOwnVoice(translated, to) };
+  };
+  try {
+    const [audio, heard] = await Promise.race([
+      Promise.all([inOwnVoice(text, lang), to !== lang && Object.hasOwn(LANGUAGES, to) ? inTheirs() : undefined]),
+      new Promise<never>((_, no) => setTimeout(no, 6000)),
+    ]);
+    return { audio, heard };
+  } catch (e) { ownRest = Date.now() + 60_000; throw e; }
+}
 /** Say a phrase, into the call too unless it's just for them to check. The button moves while it speaks. */
 async function speak({ text, lang, pic }: BackupPhrase, button: HTMLElement, note = status, justForThem = false, example?: AudioContext) {
   const key = lang + text;
   button.ariaBusy = 'true';
   try {
-    if (!voices.has(key)) voices.set(key, (await post<{ audio: string }>('/api/say', { text, lang })).audio);
-    const audio = voices.get(key)!;
+    const mine = ownClip && !example ? await ownVoice(text, lang, justForThem).catch(() => { note.textContent = ui('ownBusy'); }) : undefined;
+    if (!mine && !voices.has(key)) voices.set(key, (await post<{ audio: string }>('/api/say', { text, lang })).audio);
+    const audio = mine?.audio ?? voices.get(key)!;
     if (example) await playExampleAudio(example, audio);
     else {
-      const sound = `data:audio/wav;base64,${audio}`;
-      if (call) await call.say({ text, lang, pic: pic?.startsWith('data:') ? undefined : pic }, await (await fetch(sound)).arrayBuffer(), justForThem);
-      else await new Audio(sound).play();
+      const heard = mine?.heard;
+      if (call) await call.say(
+        { text, lang, pic: pic?.startsWith('data:') ? undefined : pic, own: !!mine, heard: heard && { text: heard.text, lang: heard.lang } },
+        await bytes(audio), justForThem, heard && await bytes(heard.audio),
+      );
+      else await new Audio(`data:audio/wav;base64,${audio}`).play();
     }
     button.classList.add('saying');
     setTimeout(() => button.classList.remove('saying'), (audio.length * 0.75) / 48_000 * 1000); // 24 kHz, 2 bytes each
@@ -448,6 +482,8 @@ holdToRecord($('mic'), status, async (audio) => {
     return phraseRow(p, (button) => choose(button, p));
   }));
   show('guesses');
+  const first = known[result.guesses[0].index];
+  if (ownClip && result.sure) void ownVoice(first.text, first.lang).catch(() => {}); // likely the next tap, so get it ready
 });
 
 // ---- Call: the family opens a link, and tapped phrases play into the call ----
@@ -513,6 +549,39 @@ copyFile.onchange = async () => {
   } catch (e) { teachStatus.textContent = (e as Error).message; }
   finally { openCopy.disabled = false; }
 };
+
+// ---- Their own voice, from an old recording ----
+const ownStatus = $('own-status'), ownFile = $<HTMLInputElement>('own-file'), ownAgree = $<HTMLInputElement>('own-agree');
+function drawOwn() { $('own-add').hidden = !!ownClip; $('own-ready').hidden = !ownClip; }
+async function setClip(clip?: string) {
+  await (clip ? saveClip(clip) : removeClip());
+  ownClip = clip;
+  ownRest = 0;
+  own.clear();
+  ownAgree.checked = false;
+  drawOwn();
+}
+async function useRecording(all: Float32Array) {
+  if (!ownAgree.checked) { ownStatus.textContent = ui('ownNeedsYes'); return; }
+  const { pcm, seconds } = mostTalking(all);
+  if (seconds < SHORTEST) { ownStatus.textContent = ui('ownShort'); return; }
+  await setClip(wav(pcm));
+  ownStatus.textContent = ui('ownOn');
+}
+ownAgree.onchange = () => { ownStatus.textContent = ''; };
+$('own-choose').onclick = () => { if (ownAgree.checked) ownFile.click(); else ownStatus.textContent = ui('ownNeedsYes'); };
+ownFile.onchange = async () => {
+  const file = ownFile.files?.[0];
+  ownFile.value = '';
+  if (!file) return;
+  ownStatus.textContent = ui('thinking');
+  await readAudio(file).then(useRecording).catch(() => { ownStatus.textContent = ui('ownFailed'); });
+};
+holdToRecord($('own-record'), ownStatus, (_audio, pcm) => useRecording(pcm), 14_000);
+$('own-hear').onclick = () => { const p = inLanguage()[0] ?? newPhrase(words().starters[0], langMenu.value); void speak(p, $('own-hear'), ownStatus, true); };
+$('own-remove').onclick = async () => { await setClip(); ownStatus.textContent = ui('ownRemoved'); };
+drawOwn();
+
 const icon = (name: string) => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 function drawList() {
   $('list').replaceChildren(...inLanguage().map((p) => {
@@ -551,7 +620,7 @@ langMenu.onchange = async () => {
   lessonPhrase = undefined;
   localize();
   startOver();
-  status.textContent = teachStatus.textContent = '';
+  status.textContent = teachStatus.textContent = ownStatus.textContent = '';
   await addStarters();
   drawAll();
   if (!$('lesson').hidden) drawLesson();

@@ -61,6 +61,13 @@ class Speech(BaseModel):
     text: Text
 
 
+class OwnVoice(Recording):
+    """Audio: an old recording of the person, from when their speech was clear."""
+
+    text: Text
+    agreed: Literal[True]  # they said yes to this
+
+
 class Words(Speech):
     to: Lang
 
@@ -181,6 +188,15 @@ async def guess(a: Attempt):
 @app.post("/api/say")
 async def say(s: Speech):
     return {"audio": await sarvam.say(s.text, s.lang)}
+
+
+@app.post("/api/own-voice")
+async def own_voice(v: OwnVoice):
+    """The same, in the person's own voice."""
+    clip = v.wav()
+    if not 5 <= len(match.read_wav(clip)) / match.RATE <= 15:
+        raise match.BadRecording("Use a recording of 5 to 15 seconds.")
+    return {"audio": await sarvam.say_as(v.text, v.lang, clip)}
 
 
 @app.post("/api/translate")
