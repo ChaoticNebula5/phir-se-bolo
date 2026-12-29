@@ -207,7 +207,9 @@ async def own_voice(v: OwnVoice):
     clip = v.wav()
     if not 5 <= len(match.read_wav(clip)) / match.RATE <= 15:
         raise match.BadRecording("Use a recording of 5 to 15 seconds.")
-    return {"audio": await sarvam.say_as(v.text, v.lang, clip)}
+    if sound := await sarvam.say_as(v.text, v.lang, clip):
+        return {"audio": sound}
+    return JSONResponse({"error": "That didn't come out clearly."}, 502)  # the browser uses the usual voice instead
 
 
 @app.post("/api/translate")

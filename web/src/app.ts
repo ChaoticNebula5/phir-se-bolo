@@ -218,7 +218,7 @@ function inOwnVoice(text: string, lang: string) {
 }
 /** The phrase in their own voice, and in the family's language too if they chose another one. */
 async function ownVoice(text: string, lang: string, justForThem = false) {
-  if (Date.now() < ownRest) throw new Error('resting');
+  if (Date.now() < ownRest && !own.has(lang + text)) throw new Error('resting');
   const to = justForThem ? '' : call?.familyWants() ?? '';
   const inTheirs = async () => {
     const translated = await translate(text, lang, to);
@@ -227,7 +227,7 @@ async function ownVoice(text: string, lang: string, justForThem = false) {
   try {
     const [audio, heard] = await Promise.race([
       Promise.all([inOwnVoice(text, lang), to !== lang && Object.hasOwn(LANGUAGES, to) ? inTheirs() : undefined]),
-      new Promise<never>((_, no) => setTimeout(no, 4000)),
+      new Promise<never>((_, no) => setTimeout(no, 5000)),
     ]);
     return { audio, heard };
   } catch (e) { ownRest = Date.now() + 60_000; throw e; }

@@ -5,14 +5,18 @@ import json
 import wave
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from livekit import api
 from sarvamai.core.api_error import ApiError
 
-from app import calls, main, sarvam
+from app import calls, main, match, sarvam
 
 from .test_match import A, B, word
+
+
+QUIET = np.zeros(4800)
 
 
 def audio(pcm):
@@ -236,13 +240,17 @@ def test_ideas_need_a_known_topic(client):
 
 @pytest.fixture
 def cloner(monkeypatch):
-    sent = []
+    """Pretend voice cloning, which says the phrase twice and then some nonsense, as the real one does."""
+
+    class Sent(list):
+        says = [word(A, 0.8), QUIET, word(A, 0.9), QUIET, word(B, 0.5)]
 
     class Cloning:
         async def convert(self, **options):
             sent.append(options)
-            return SimpleNamespace(audio_b64="b3du")
+            return SimpleNamespace(audio_b64=audio(np.concatenate(sent.says)))
 
+    sent = Sent()
     monkeypatch.setattr(sarvam, "_client", lambda: SimpleNamespace(voice_cloning=Cloning()))
     return sent
 
@@ -253,9 +261,27 @@ def own_voice(client, seconds=10, **extra):
 
 
 def test_own_voice_sends_the_clip_and_saves_no_voice(client, cloner):
-    assert own_voice(client).json() == {"audio": "b3du"}
-    assert cloner[0]["language_code"] == "ta-IN" and cloner[0]["text"] == "டீ வேணும்"
+    assert own_voice(client).status_code == 200
+    assert cloner[0]["language_code"] == "ta-IN" and cloner[0]["text"] == "டீ வேணும். டீ வேணும்."
     assert cloner[0]["ref_audio"][1][:4] == b"RIFF" and "voice_id" not in cloner[0]
+
+
+def seconds_long(response):
+    return len(match.read_wav(base64.b64decode(response.json()["audio"]))) / match.RATE
+
+
+def test_own_voice_drops_what_comes_after_the_phrase(client, cloner):
+    assert 0.8 <= seconds_long(own_voice(client)) <= 1
+
+
+def test_a_long_phrase_is_said_once_and_kept_whole(client, cloner):
+    r = own_voice(client, text="a" * 100)
+    assert cloner[0]["text"] == "a" * 100 and seconds_long(r) > 2.5
+
+
+def test_own_voice_gives_up_rather_than_play_nonsense(client, cloner):
+    cloner.says = [word(A, 2)]
+    assert own_voice(client).status_code == 502 and len(cloner) == 2
 
 
 @pytest.mark.parametrize("agreed", [False, None])

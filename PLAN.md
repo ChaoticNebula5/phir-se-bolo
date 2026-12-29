@@ -70,7 +70,7 @@ Put your name on a task before starting, so two people don't do the same one. Pr
 
 ### For people (an agent can't do these)
 
-**P1. Call between two phones** · Owner: _open_ · 27 Dec
+**P1. Call between two phones** · Worked on 29 Dec, tried by Dhruv. Loudspeaker echo and other languages still to note down
 One iPhone and one Android, one on Wi-Fi and one on mobile data, in different rooms. A laptop and an iPhone already work. Teach three phrases on one phone, call, talk for two minutes, and send three phrases. Also try "None of these" and "Clear voice in" with another language. Write down here: any echo on loudspeaker, how long the clear voice takes, and whether guesses stay right while the other person talks.
 
 **P2. Test with real voices** · Owner: _open_ · 28 Dec
@@ -132,7 +132,8 @@ Since A11, the Teach tab is called My phrases, and Test has no tab: it is the ne
 It stays at the top of the Talk screen, before and during a call. One tap says it in the speaker's language, using our own wording for each language (`helpWords()` in `languages.ts`). It only speaks, so never call it "SOS" or "emergency".
 
 **A9. Their own voice** · Done 29 Dec · Still to try: a real old voice note on an iPhone and on Android
-Under My phrases → Speak in your own voice. Needs 10 to 15 seconds of clear talking and a ticked box that the person agreed. `web/src/own-voice.ts` keeps the best 14 seconds. If the voice doesn't answer in 4 seconds, the usual voice speaks for the next minute.
+Under My phrases → Speak in your own voice. Needs 10 to 15 seconds of clear talking and a ticked box that the person agreed. `web/src/own-voice.ts` keeps the best 14 seconds. If the voice doesn't answer in 5 seconds, the usual voice speaks for the next minute.
+Voice cloning adds nonsense after very short phrases. `app/own_voice.py` fixes that: it sends the best 6 seconds, asks for the phrase twice and keeps the first one. Checked by transcribing 148 phrases in all 11 languages.
 
 **A10. Teach by talking** · Done 29 Dec
 Under My phrases → Add a phrase. A family member says what the person often asks for, checks the list and adds it.
@@ -281,6 +282,7 @@ The README explains the idea. This is the map for changing it.
 |---|---|
 | `app/match.py` | Sound fingerprints (MFCC), comparison (dynamic time warping), joining the two scores |
 | `app/sarvam.py` | Every call to Sarvam: Saaras, Prism, Bulbul, Mayura, 105B, Dictate, voice cloning, Token Factory |
+| `app/own_voice.py` | Shortens the old recording, and cuts off what voice cloning adds after a phrase |
 | `app/main.py` | FastAPI routes, input checks, request limits |
 | `app/calls.py` | Passes for joining a LiveKit call |
 | `web/src/call.ts` | The call itself, used by both sides |

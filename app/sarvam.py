@@ -1,11 +1,15 @@
 """Every call to Sarvam. The API key never leaves the server."""
 
+import asyncio
+import base64
 import json
 import os
 import re
 from functools import cache
 
 from sarvamai import AsyncSarvamAI
+
+from app import own_voice
 
 VOICES = {
     "hi-IN": "suman_hi_companion",
@@ -146,12 +150,22 @@ async def translate(text: str, lang: str, to: str) -> str:
     return text
 
 
-async def say_as(text: str, lang: str, clip: bytes) -> str:
+async def say_as(text: str, lang: str, clip: bytes) -> str | None:
     """Voice cloning: say it like the person in the clip. The clip goes along each time, so no voice is saved."""
-    out = await _client().voice_cloning.convert(
-        ref_audio=("clip.wav", clip, "audio/wav"), text=text, language_code=lang, speech_sample_rate=24000
-    )
-    return out.audio_b64
+    clip = own_voice.shorten(clip)
+    twice = len(text) <= own_voice.TWICE  # see own_voice.py
+    if twice:
+        once = text if text[-1] in ".?!।" else text + "."
+        text = f"{once} {once}"
+    for _ in range(2):
+        out = await _client().voice_cloning.convert(
+            ref_audio=("clip.wav", clip, "audio/wav"), text=text, language_code=lang, speech_sample_rate=24000
+        )
+        if not twice:
+            return out.audio_b64
+        if sound := await asyncio.to_thread(own_voice.first_of_two, base64.b64decode(out.audio_b64)):
+            return base64.b64encode(sound).decode()
+    return None
 
 
 async def say(text: str, lang: str, **options) -> str:

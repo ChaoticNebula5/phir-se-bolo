@@ -178,7 +178,8 @@ To move what the app learned, use **My phrases → Use this on another phone →
 - [x] Family can hear phrases in another language (tested Hindi to Tamil between two browsers; translations not checked by native speakers yet)
 - [x] "I need help" button, teaching by talking, and phrases in the person's own voice (tested in browsers with computer-made voices)
 - [ ] Ask families whether the copied voice really sounds like the person
-- [ ] Live call between two phones, including an iPhone
+- [x] Live call between two phones
+- [ ] Live call with the speaker on an iPhone
 - [ ] Test with people who have unclear speech, with their consent
 - [ ] Native speakers check the phrases outside Hindi and English. They are drafts
 
