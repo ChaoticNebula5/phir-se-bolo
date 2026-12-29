@@ -48,6 +48,9 @@ export const PICTURES: Record<string, { name: string; art: string }> = {
   diya: { name: 'Prayer', art:
     fill('M48 8c12 16 13 22 13 28 0 8-6 13-13 13s-13-5-13-13c0-6 1-12 13-28z', YELLOW) + fill('M48 24c6 8 6 11 6 14 0 4-2 7-6 7s-6-3-6-7c0-3 0-6 6-14z', RED) + fill('M8 50h80c-3 20-16 32-28 34H36C24 82 11 70 8 50z', '#b5532b') +
     line('M8 50h80c-3 20-16 32-28 34H36C24 82 11 70 8 50z') + line('M22 64c17 7 35 7 52 0', 3, YELLOW) },
+  help: { name: 'Help', art: // a raised hand
+    fill('M32 74h34v18H32z', BLUE) + line('M32 74h34v18H32z') + line('M34 52L31 28M45 48L44 16M56 48L58 18M66 54L71 32M36 66L18 50', 17) + fill('M26 46h48l-4 26c-2 5-6 8-12 8H42c-6 0-9-3-11-7z', INK) +
+    fill('M31 48h38l-3 22c-1 4-4 6-8 6H43c-4 0-6-2-8-5z', SKIN) + line('M34 52L31 28M45 48L44 16M56 48L58 18M66 54L71 32M36 66L18 50', 10, SKIN) + line('M8 30l8 5M22 10l5 8M79 10l-5 7M90 26l-7 5', 5, RED) },
   say: { name: 'Something else', art:
     fill('M14 12h68v52H48L30 82V64H14z', '#fff') + line('M14 12h68v52H48L30 82V64H14z') + line('M28 30h40M28 45h26', 6, RED) },
 };

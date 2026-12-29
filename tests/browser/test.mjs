@@ -80,6 +80,9 @@ try {
   await demo.screenshot({ path: `${shots}example.png` });
   await guesses.filter({ hasText: 'चाय चाहिए' }).click();
   await demo.waitForFunction(() => window.played[1] === true, null, { timeout: 30_000 });
+  await demo.click('#help');
+  await demo.waitForFunction(() => window.played[2] === true, null, { timeout: 30_000 });
+  assert.equal(await guesses.count(), 3, '"I need help" closed the example');
   assert.equal(await demo.evaluate(() => window.micRequests), 0);
   await demo.reload();
   await demo.locator('#welcome:visible').waitFor();
@@ -332,8 +335,23 @@ try {
   assert.equal(await family.locator('#said > div').count(), 0, 'Listening first must not reach the family');
   step('listening first stays private');
 
+  // "I need help" was fetched when the call started. A double tap says it once, and it isn't what the recording meant.
+  const fetched = [];
+  speaker.on('request', (r) => { if (r.url().endsWith('/api/say')) fetched.push(r.postData()); });
+  await speaker.locator('#help').dblclick();
+  await family.locator('#said small', { hasText: 'मदद चाहिए' }).waitFor({ timeout: 20_000 });
+  await speaker.locator('#help:not(.saying)').waitFor();
+  assert.equal(await family.locator('#said > div').count(), 1, 'A double tap was said twice');
+  assert.equal(await family.locator('#said span[lang=ta-IN]').first().textContent(), 'உதவி வேணும்');
+  assert.deepEqual(fetched, []);
+  assert.deepEqual(await examples(), before, '"I need help" taught something');
+  assert.equal(await speaker.locator('#cards .card:visible').count(), guesses.length, '"I need help" closed the guesses');
+  assert.equal(await speaker.locator('#cards .sent').count(), 0);
+  await speaker.screenshot({ path: `${shots}help.png` });
+  step('one tap says "I need help" to the family, teaches nothing and keeps the guesses');
+
   await speaker.locator('#cards .card', { hasText: 'चाय' }).click();
-  await family.waitForSelector('#said small', { timeout: 20_000 });
+  await family.locator('#said small', { hasText: 'चाय' }).waitFor({ timeout: 20_000 });
   await family.screenshot({ path: `${shots}family.png` });
   assert.match(await family.locator('#said span[lang=ta-IN]').first().textContent(), /[\u0b80-\u0bff]/, 'Not in Tamil');
   assert(await family.evaluate(() => [...document.querySelectorAll('audio')].every((a) => !a.paused)), 'The family cannot hear');
@@ -343,6 +361,9 @@ try {
   await family.waitForSelector('#finding:visible');
   assert.deepEqual(await examples(), before, 'The wrong tap was not undone');
   await speaker.screenshot({ path: `${shots}topics.png` });
+  await speaker.click('#help');
+  await family.waitForSelector('#finding', { state: 'hidden' });
+  assert.equal(await speaker.locator('#status').textContent(), '', 'The family no longer sees that they are finding the words');
   await speaker.locator('#topics button').nth(3).click();
   await speaker.waitForSelector('#ideas .card:visible', { timeout: 10_000 });
   await family.waitForFunction(() => document.getElementById('finding-about').textContent.includes('family'));

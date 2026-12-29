@@ -29,6 +29,7 @@ const ENGLISH = {
   learnedMore: 'Learned it. Record it once more under My phrases, so I know it better.',
   unsure: "I'm not sure. It may be none of these.", firstTeach: 'First, teach a phrase. Then test it here.',
   back: 'Go back', more: 'More ideas', otherTopics: 'Other topics', tapPhrase: 'Or tap a phrase',
+  helpFailed: "The clear voice didn't play. Tap once more.", helpRead: "The clear voice didn't play, but your family can read it.",
   familyFinding: "Your family can see that you're finding the words.", noIdeas: 'No more ideas right now. Try another topic.',
   typeHelp: 'Someone with them can type it', wanted: 'What they wanted to say', save: 'Save',
   callFamily: 'Call family', sendHelp: 'Send this link to one person in your family.', callLink: 'Call link',
@@ -74,6 +75,7 @@ const PROMPTS: Record<string, Partial<Record<Message, string>>> = {
     learnedMore: 'सीख लिया। मेरी बातें में एक बार और रिकॉर्ड कीजिए, ताकि बेहतर पहचान सकें।',
     unsure: 'पक्का नहीं है। शायद इनमें से कोई भी नहीं।', firstTeach: 'पहले एक बात सिखाइए। फिर यहाँ आज़माइए।',
     back: 'वापस जाएँ', more: 'और सुझाव', otherTopics: 'दूसरे विषय', tapPhrase: 'या किसी बात पर दबाइए',
+    helpFailed: 'साफ़ आवाज़ नहीं चली। एक बार और दबाइए।', helpRead: 'साफ़ आवाज़ नहीं चली, पर आपका परिवार इसे पढ़ सकता है।',
     familyFinding: 'आपके परिवार को दिख रहा है कि आप अपनी बात ढूँढ रहे हैं।', noIdeas: 'अभी और सुझाव नहीं हैं। दूसरा विषय चुनिए।',
     typeHelp: 'साथ बैठा कोई व्यक्ति लिख सकता है', wanted: 'वे क्या कहना चाहते थे', save: 'सहेजें',
     callFamily: 'परिवार को फ़ोन करें', sendHelp: 'परिवार में किसी एक व्यक्ति को यह लिंक भेजिए।', callLink: 'कॉल का लिंक',
@@ -110,7 +112,7 @@ export const STARTER_PICTURES = ['come', 'tea', 'water', 'pain', 'medicine', 'lo
 export const TOPICS = [
   { id: 'food', english: 'food or drink', pic: 'food', pics: ['food', 'water', 'tea', 'food'] },
   { id: 'pain', english: 'pain or illness', pic: 'pain', pics: ['pain', 'medicine', 'phone', 'pain'] },
-  { id: 'bath', english: 'the bathroom, washing or clothes', pic: 'bath', pics: ['bath', 'bath', 'bath', 'bath'] },
+  { id: 'bath', english: 'the bathroom, washing or clothes', pic: 'bath', pics: ['bath', 'bath', 'bath', 'help'] },
   { id: 'people', english: 'family', pic: 'love', pics: ['come', 'love', 'phone', 'love'] },
   { id: 'home', english: 'something at home', pic: 'fan', pics: ['fan', 'tv', 'light', 'glasses'] },
   { id: 'rest', english: 'sleep or rest', pic: 'bed', pics: ['bed', 'bed', 'bed', 'bed'] },
@@ -250,3 +252,5 @@ export const LANGUAGES: Record<string, Language> = {
       ['నిద్ర వస్తోంది', 'విశ్రాంతి కావాలి', 'చలిగా ఉంది', 'దుప్పటి ఇవ్వండి'],
     ] },
 };
+/** "I need help", the fourth washing phrase in every language. It also has its own button. */
+export const helpWords = (lang: string) => LANGUAGES[lang].usual[2][3];

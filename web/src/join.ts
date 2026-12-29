@@ -1,6 +1,6 @@
 // The family's page: open the link, tap Join, talk. Nothing to install.
 import { startCall, type Call, type Phrase } from './call';
-import { TOPICS } from './languages';
+import { helpWords, TOPICS } from './languages';
 import { $, el, languageOptions, picture, post, translate } from './shared';
 
 const join = $<HTMLButtonElement>('join'), leave = $('leave'), status = $('status'), said = $('said');
@@ -73,7 +73,7 @@ async function hear({ text, lang, pic, own, heard }: Phrase) {
   while (said.children.length > 4) said.lastChild?.remove();
   if (!other) return;
   try {
-    const translated = await translate(text, lang, to);
+    const translated = text === helpWords(lang) ? helpWords(to) : await translate(text, lang, to); // Mayura turned it into a question in Telugu
     words.textContent = translated; words.lang = to;
     card.append(el('small', { textContent: text, lang }));
     await say(translated, to, turn);

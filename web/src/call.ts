@@ -123,6 +123,8 @@ export async function startCall({ code, mic, ctx, onStatus, onPhrase, onFinding,
     tellHearIn,
     /** Tell the family they're finding the right words. The topic can be empty; null means they stopped. */
     finding: (about: string | null) => send('finding', { about }),
+    /** Only show the words, for when there is no clear voice to play. */
+    show: (phrase: Phrase) => send('phrase', phrase),
     /** Turn the other person down, so they aren't recorded while someone holds the button. */
     quiet(on: boolean) { speakers.forEach((s) => { s.volume = on ? 0.1 : 1; }); },
     /** For family who hear it in their own language instead. */

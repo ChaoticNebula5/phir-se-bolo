@@ -1,6 +1,6 @@
 import { type BackupPhrase, makeCopy, MAX_EXAMPLES, readCopy } from './backup';
 import type { Call } from './call';
-import { LANGUAGES, message, type Message, STARTER_PICTURES, TOPICS } from './languages';
+import { helpWords, LANGUAGES, message, type Message, STARTER_PICTURES, TOPICS } from './languages';
 import { loadClip, mostTalking, readAudio, removeClip, saveClip, SHORTEST } from './own-voice';
 import { guessPicture, PICTURES } from './pictures';
 import { $, el, languageOptions, picture, post, translate } from './shared';
@@ -22,6 +22,7 @@ function localize() {
   for (const node of document.querySelectorAll<HTMLElement>('[data-i18n]')) node.textContent = ui(node.dataset.i18n as Message);
   for (const node of document.querySelectorAll<HTMLElement>('[data-i18n-aria]')) node.ariaLabel = ui(node.dataset.i18nAria as Message);
   $('mic').ariaLabel = words().hold;
+  $('help').replaceChildren(picture('help'), el('span', { textContent: helpWords(langMenu.value) }));
 }
 
 // ---- Storage: phrases and sound fingerprints live only in this browser ----
@@ -290,6 +291,7 @@ function show(part?: Part) {
 }
 function startOver() {
   guessVersion++;
+  helpStatus.textContent = '';
   if (exampleAudio) {
     void exampleAudio.close();
     exampleAudio = undefined;
@@ -357,6 +359,37 @@ function drawBoard() {
     return tile;
   }));
 }
+
+// ---- "I need help": always there, and only speaks. It never teaches anything or closes the guesses ----
+const help = $('help'), helpStatus = $('help-status');
+const helpPhrase = (): BackupPhrase => ({ lang: langMenu.value, text: helpWords(langMenu.value), pic: 'help', takes: [], heard: [] });
+const helpClips = new Map<string, Promise<void>>(); // on their way
+/** Get the clear voice where speak() looks for it. During a call this happens before the first tap. */
+function fetchHelp({ lang, text }: BackupPhrase) {
+  const key = lang + text;
+  if (voices.has(key)) return Promise.resolve();
+  if (!helpClips.has(key)) helpClips.set(key, post<{ audio: string }>('/api/say', { text, lang })
+    .then(({ audio }) => { voices.set(key, audio); }).finally(() => helpClips.delete(key)));
+  return helpClips.get(key)!;
+}
+help.onclick = async () => {
+  if (help.ariaBusy === 'true' || help.classList.contains('saying')) return; // a shaky hand often taps twice
+  const p = helpPhrase();
+  let read = false; // they got the words without the voice
+  help.ariaBusy = 'true';
+  helpStatus.textContent = '';
+  try {
+    await Promise.race([fetchHelp(p), new Promise((_, no) => setTimeout(no, 5000))]);
+    await speak(p, help, helpStatus, false, call ? undefined : exampleAudio);
+  } catch { // no voice, or too slow
+    if (call?.hasCompany()) read = await call.show(p).then(() => true, () => false);
+    helpStatus.textContent = ui(read ? 'helpRead' : 'helpFailed');
+    help.ariaBusy = 'false';
+  }
+  if (!finding || (helpStatus.textContent && !read)) return;
+  finding = false; // the phrase replaced "finding the right words" on the family's screen
+  if (status.textContent === ui('familyFinding')) status.textContent = '';
+};
 
 // ---- When every guess is wrong, only they know what they meant, so they find it themselves: ----
 // one of their phrases, or a topic and then an idea for it
@@ -493,6 +526,7 @@ startButton.onclick = async () => {
   callStatus.textContent = ui('starting');
   try {
     const { stream, ctx } = await openMic().catch(() => { throw new Error(ui('micDenied')); });
+    void fetchHelp(helpPhrase()).catch(() => {}); // so the first tap is quick
     const { startCall } = await import('./call');
     call = await startCall({
       mic: stream.getAudioTracks()[0], ctx,
@@ -618,6 +652,7 @@ langMenu.onchange = async () => {
   localStorage.lang = langMenu.value;
   lessonPhrase = undefined;
   localize();
+  if (call) void fetchHelp(helpPhrase()).catch(() => {});
   startOver();
   status.textContent = teachStatus.textContent = ownStatus.textContent = '';
   await addStarters();
@@ -742,6 +777,7 @@ function open(tab: string) {
   status.textContent = '';
   if (tab !== 'talk') testing = false;
   for (const t of ['welcome', 'lesson', 'talk', 'teach']) $(t).hidden = t !== tab;
+  $('help-bar').hidden = tab !== 'talk';
   for (const t of ['talk', 'teach']) $(`tab-${t}`).setAttribute('aria-pressed', String(t === tab));
   $('main-nav').hidden = tab === 'welcome' || tab === 'lesson';
   drawBoard();
