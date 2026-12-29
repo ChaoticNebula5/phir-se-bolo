@@ -117,7 +117,18 @@
     <h2 data-i18n="teachTitle">Teach it your voice</h2>
     <p data-i18n="teachHelp"></p>
     <p id="teach-status" role="status"></p>
-    <form id="add"><label for="new" data-i18n="addLabel">Add something you say often</label><div class="pair"><input id="new" maxlength="200" autocomplete="off" placeholder="chashma de do"><button class="dark" data-i18n="add">Add</button></div></form>
+    <details id="more-phrases">
+      <summary data-i18n="addTitle">Add a phrase</summary>
+      <form id="add"><label for="new" data-i18n="addLabel">Add something you say often</label><div class="pair"><input id="new" maxlength="200" autocomplete="off" placeholder="chashma de do"><button class="dark" data-i18n="add">Add</button></div></form>
+      <p data-i18n="listHelp"></p>
+      <button id="say-list" class="dark record-hold"><svg aria-hidden="true"><use href="#i-mic"/></svg><span data-i18n="sayList">Hold and say them all</span></button>
+      <p id="list-status" role="status"></p>
+      <div id="spoken" hidden>
+        <h2 data-i18n="checkList">Did we get these right?</h2>
+        <ul id="spoken-list"></ul>
+        <button id="add-list" class="dark" data-i18n="addList">Add these</button>
+      </div>
+    </details>
     <details id="own">
       <summary data-i18n="ownTitle">Speak in your own voice</summary>
       <p data-i18n="ownHelp"></p>

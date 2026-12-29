@@ -1,5 +1,6 @@
 """Every call to Sarvam. The API key never leaves the server."""
 
+import json
 import os
 import re
 from functools import cache
@@ -21,7 +22,7 @@ VOICES = {
 }
 
 LANGUAGES = {
-    "hi-IN": "Hindi", "bn-IN": "Bengali", "en-IN": "Indian English", "gu-IN": "Gujarati", "kn-IN": "Kannada", "ml-IN": "Malayalam",
+    "hi-IN": "Hindi", "bn-IN": "Bengali", "en-IN": "English", "gu-IN": "Gujarati", "kn-IN": "Kannada", "ml-IN": "Malayalam",
     "mr-IN": "Marathi", "od-IN": "Odia", "pa-IN": "Punjabi", "ta-IN": "Tamil", "te-IN": "Telugu",
 }  # fmt: skip
 
@@ -83,14 +84,45 @@ Each one is about a different need, object or feeling, so together they cover as
 Answer with only a JSON array of 24 strings."""
 
 
-async def needs(topic: str, lang: str) -> list[str]:
-    """Sarvam 105B: what people usually want to say about a topic. This version of it answers quickly."""
+# Which model thinks of phrases, for how many seconds, and how. Together they must fit in the 5 s the browser waits.
+IDEA_MODELS = {
+    "sarvam-105b-conversations": (2.4, {"max_tokens": 900}),  # this version of 105B answers quickly
+    # The backup, an open model on Token Factory. Cut short to be in time: one screen shows only 6 phrases.
+    "deepseekv4.1-flash-1017-interactive": (2.1, {"max_tokens": 150, "reasoning_effort": "none"}),
+}
+
+
+def _in_script(text: str, lang: str) -> bool:
+    """Models sometimes answer in English letters, or answer English in Hindi letters."""
+    return not re.search("[\u0900-\u0dff]", text) if lang == "en-IN" else not text.isascii()
+
+
+async def needs(topic: str, lang: str, model: str) -> list[str]:
+    """What people usually want to say about a topic."""
     out = await _client().chat.completions_v2(
-        model="sarvam-105b-conversations", temperature=0.5, max_tokens=900,
+        model=model, temperature=0.5, **IDEA_MODELS[model][1], request_options={"max_retries": 0},
         messages=[{"role": "user", "content": _NEEDS.format(topic=topic, language=LANGUAGES[lang])}],
     )  # it never sees what speech recognition wrote, because it copied the wrong words into its answers
     phrases = [p.strip(" .।") for p in re.findall(r'"([^"\n]+)"', out.choices[0].message.content or "")]
-    return [p for p in dict.fromkeys(phrases) if " " in p and len(p) <= 40 and (lang == "en-IN" or not p.isascii())]
+    return [p for p in dict.fromkeys(phrases) if " " in p and len(p) <= 40 and _in_script(p, lang)]
+
+
+_LIST = """A family member lists what an older relative says often. Return only a JSON array of strings, one for each thing they list, each short and exactly as that relative would say it aloud, in first person. Turn descriptions into the words themselves: "she asks for water" becomes "give me water" and "she complains of the heat" becomes "I feel hot". Write every string in {language}, in {language} script. If they list nothing, return []."""
+
+
+async def listed(wav: bytes, lang: str) -> list[str]:
+    """Dictate: a family member tells us what someone says often. Returns it as phrases, or nothing if there were none."""
+    out = await _client().dictate.transcribe(
+        file=("speech.wav", wav, "audio/wav"), language_code="or-IN" if lang == "od-IN" else lang,
+        output_rules=_LIST.format(language=LANGUAGES[lang]),
+    )
+    try:
+        found = json.loads((out.output and out.output.text) or "[]")
+    except ValueError:
+        return []
+    phrases = [p.strip(" .।\n") for p in found if isinstance(p, str)] if isinstance(found, list) else []
+    phrases = [p[0].upper() + p[1:] for p in phrases if p and len(p) <= 200 and _in_script(p, lang)]
+    return list(dict.fromkeys(phrases))[:12]
 
 
 async def closest(heard: str, phrases: list[str]) -> list[str]:

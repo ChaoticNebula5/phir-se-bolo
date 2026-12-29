@@ -1,11 +1,14 @@
+import asyncio
 import base64
 import io
+import json
 import wave
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 from livekit import api
+from sarvamai.core.api_error import ApiError
 
 from app import calls, main, sarvam
 
@@ -265,3 +268,105 @@ def test_own_voice_needs_their_yes(client, cloner, agreed):
 def test_own_voice_needs_a_usable_length(client, cloner, seconds):
     assert own_voice(client, seconds).status_code == 400
     assert not cloner
+
+
+@pytest.fixture
+def models(monkeypatch):
+    """Pretend models for more ideas: set what each one does. Records what they were sent."""
+    sent, does = [], {}
+
+    class Completions:
+        async def completions_v2(self, model, messages, **options):
+            sent.append((model, messages[0]["content"]))
+            if isinstance(does[model], Exception):
+                raise does[model]
+            if does[model] == "slow":
+                await asyncio.sleep(5)
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=does[model]))])
+
+    monkeypatch.setattr(sarvam, "_client", lambda: SimpleNamespace(chat=Completions()))
+    monkeypatch.setattr(sarvam, "IDEA_MODELS", {"first": (0.05, {}), "backup": (0.05, {})})
+    return SimpleNamespace(sent=sent, does=does)
+
+
+@pytest.mark.parametrize("first", [RuntimeError("down"), "slow", "I can't help with that.", None])
+def test_backup_model_has_ideas_when_the_first_does_not(client, ranks_blanket_first, models, first):
+    models.does.update(first=first, backup='["ठंड लग रही है", "तकिया ऊँचा क')  # cut short, so the last one is dropped
+    assert ideas(client, more=True).json() == {"phrases": ["कंबल दे दो", "सोना है", "ठंड लग रही है"]}
+    assert [model for model, _ in models.sent] == ["first", "backup"]
+    assert models.sent[0][1] == models.sent[1][1] and "हंबल" not in models.sent[0][1]
+
+
+def test_backup_model_is_not_asked_without_need(client, ranks_blanket_first, models):
+    models.does.update(first='["ठंड लग रही है"]')
+    assert ideas(client, more=True).status_code == 200
+    assert len(models.sent) == 1
+
+
+@pytest.mark.parametrize("down", [RuntimeError("down"), "slow", "[]"])
+def test_our_own_phrases_still_come_when_both_models_are_down(client, ranks_blanket_first, models, down):
+    models.does.update(first=down, backup=down)
+    r = ideas(client, more=True)
+    assert r.status_code == 200 and r.json() == {"phrases": ["कंबल दे दो", "सोना है"]}
+
+
+def test_both_models_fit_in_the_time_the_browser_waits():
+    assert sum(seconds for seconds, _ in sarvam.IDEA_MODELS.values()) <= 4.6
+
+
+@pytest.fixture
+def dictate(monkeypatch):
+    """Pretend Dictate: set what it writes. Records what it was sent."""
+    fake = SimpleNamespace(sent=[], writes="[]")
+
+    class Dictate:
+        async def transcribe(self, **options):
+            fake.sent.append(options)
+            if isinstance(fake.writes, Exception):
+                raise fake.writes
+            return SimpleNamespace(output=fake.writes and SimpleNamespace(text=fake.writes))
+
+    monkeypatch.setattr(sarvam, "_client", lambda: SimpleNamespace(dictate=Dictate()))
+    return fake
+
+
+def say_list(client, lang="hi-IN"):
+    return client.post("/api/list", json={"lang": lang, "audio": audio(word(A, 0.8))})
+
+
+def test_a_spoken_list_becomes_phrases(client, dictate):
+    dictate.writes = '["चाय दे दो।", " चश्मा दे दो ", "चाय दे दो", "", "TV", null, 7, ["पानी"], "पिंकी कब आएगी?"]'
+    assert say_list(client).json() == {"phrases": ["चाय दे दो", "चश्मा दे दो", "पिंकी कब आएगी?"]}
+    assert dictate.sent[0]["language_code"] == "hi-IN" and "in Hindi script" in dictate.sent[0]["output_rules"]
+
+
+@pytest.mark.parametrize("lang, code, name", [("od-IN", "or-IN", "Odia"), ("en-IN", "en-IN", "English")])
+def test_a_spoken_list_uses_the_right_language(client, dictate, lang, code, name):
+    dictate.writes = '["give me tea", "चाय दे दो", "ଚା ଦିଅ"]'
+    assert say_list(client, lang).json() == {"phrases": ["Give me tea"] if lang == "en-IN" else ["चाय दे दो", "ଚା ଦିଅ"]}
+    assert dictate.sent[0]["language_code"] == code and f"{name} script" in dictate.sent[0]["output_rules"]
+
+
+def test_a_spoken_list_has_limits(client, dictate):
+    dictate.writes = json.dumps(["चाय " * 60, *(f"चाय {n}" for n in range(30))])
+    assert say_list(client).json() == {"phrases": [f"चाय {n}" for n in range(12)]}
+
+
+@pytest.mark.parametrize("writes", [None, "", "[]", "Sorry, I heard nothing.", '["चाय दे दो", "चश', '{"phrases": ["चाय दे दो"]}', '"चाय"', "null"])
+def test_a_bad_answer_gives_no_phrases(client, dictate, writes):
+    dictate.writes = writes
+    r = say_list(client)
+    assert r.status_code == 200 and r.json() == {"phrases": []}
+
+
+def test_a_slow_or_failed_list_gets_a_clear_error(client, dictate):
+    dictate.writes = TimeoutError()
+    assert say_list(client).status_code == 504 and say_list(client).json()["error"]
+    dictate.writes = ApiError(status_code=500, body="down")
+    assert say_list(client).status_code == 502 and say_list(client).json()["error"]
+
+
+def test_a_list_needs_a_real_recording(client, dictate):
+    r = client.post("/api/list", json={"lang": "hi-IN", "audio": base64.b64encode(b"not a wav").decode()})
+    assert r.status_code == 400 and r.json()["error"]
+    assert not dictate.sent

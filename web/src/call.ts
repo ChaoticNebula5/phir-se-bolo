@@ -8,7 +8,7 @@ export interface Phrase {
   text: string; lang: string;
   pic?: string; // the name of one of our drawings
   own?: boolean; // said in a copy of the person's own voice
-  heard?: { text: string; lang: string }; // what is said in the call, when the family asked for another language
+  translated?: { text: string; lang: string }; // what is said in the call, when the family asked for another language
 }
 interface Options {
   code?: string; // leave out to start a new call
@@ -84,14 +84,14 @@ export async function startCall({ code, mic, ctx, onStatus, onPhrase, onFinding,
     })
     .on(RoomEvent.DataReceived, (data, _from, _kind, topic) => {
       try {
-        const { text, lang, pic, about, own, heard, to } = JSON.parse(new TextDecoder().decode(data));
+        const { text, lang, pic, about, own, translated, to } = JSON.parse(new TextDecoder().decode(data));
         const short = (t: unknown) => typeof t === 'string' ? t.trim().slice(0, 200) : '';
         const said = short(text);
         if (topic === 'finding') onFinding?.(typeof about === 'string' ? about : null);
         else if (topic === 'hear-in') familyWants = short(to);
         else if (topic === 'phrase' && said && typeof lang === 'string') onPhrase?.({
           text: said, lang, pic: typeof pic === 'string' ? pic : undefined, own: own === true,
-          heard: short(heard?.text) && typeof heard.lang === 'string' ? { text: short(heard.text), lang: heard.lang } : undefined,
+          translated: short(translated?.text) && typeof translated.lang === 'string' ? { text: short(translated.text), lang: translated.lang } : undefined,
         });
       } catch { /* not a message we know, ignore it */ }
     })

@@ -1,6 +1,6 @@
 // The family's page: open the link, tap Join, talk. Nothing to install.
 import { startCall, type Call, type Phrase } from './call';
-import { helpWords, TOPICS } from './languages';
+import { TOPICS } from './languages';
 import { $, el, languageOptions, picture, post, translate } from './shared';
 
 const join = $<HTMLButtonElement>('join'), leave = $('leave'), status = $('status'), said = $('said');
@@ -56,10 +56,10 @@ join.onclick = async () => {
 };
 
 /** Show the phrase, and when they chose another language, translate it and say it in that one. */
-async function hear({ text, lang, pic, own, heard }: Phrase) {
+async function hear({ text, lang, pic, own, translated: theirs }: Phrase) {
   const turn = ++latest, to = hearIn.value;
   playing?.stop();
-  const ready = heard?.lang === to ? heard : undefined; // already in our language, in their own voice
+  const ready = theirs?.lang === to ? theirs : undefined; // already in our language, in their own voice
   const other = !!to && to !== lang && !ready;
   call?.muteClear(other);
   finding.hidden = $('hint').hidden = true;
@@ -73,7 +73,7 @@ async function hear({ text, lang, pic, own, heard }: Phrase) {
   while (said.children.length > 4) said.lastChild?.remove();
   if (!other) return;
   try {
-    const translated = text === helpWords(lang) ? helpWords(to) : await translate(text, lang, to); // Mayura turned it into a question in Telugu
+    const translated = await translate(text, lang, to);
     words.textContent = translated; words.lang = to;
     card.append(el('small', { textContent: text, lang }));
     await say(translated, to, turn);

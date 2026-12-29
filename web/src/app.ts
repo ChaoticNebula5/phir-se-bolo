@@ -138,7 +138,7 @@ function wav(pcm: Float32Array) {
   return btoa(out);
 }
 /** Hold to record (mouse, touch, space or enter). */
-function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (audio: string, pcm: Float32Array) => Promise<void>, longest = 9_000) {
+function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (audio: string, pcm: Float32Array) => Promise<void>, seconds = 9) {
   let chunks: Float32Array[] | null = null, held = false, timer = 0;
   const start = async () => {
     if (held || button.disabled) return;
@@ -160,7 +160,7 @@ function holdToRecord(button: HTMLButtonElement, status: HTMLElement, done: (aud
       };
       button.classList.add('on');
       status.textContent = ui('listening');
-      timer = window.setTimeout(() => void stop(), longest);
+      timer = window.setTimeout(() => void stop(), seconds * 1000);
     } catch { held = false; status.textContent = ui('micDenied'); }
   };
   const stop = async (cancelled = false) => {
@@ -227,7 +227,7 @@ async function ownVoice(text: string, lang: string, justForThem = false) {
   try {
     const [audio, heard] = await Promise.race([
       Promise.all([inOwnVoice(text, lang), to !== lang && Object.hasOwn(LANGUAGES, to) ? inTheirs() : undefined]),
-      new Promise<never>((_, no) => setTimeout(no, 6000)),
+      new Promise<never>((_, no) => setTimeout(no, 4000)),
     ]);
     return { audio, heard };
   } catch (e) { ownRest = Date.now() + 60_000; throw e; }
@@ -244,7 +244,7 @@ async function speak({ text, lang, pic }: BackupPhrase, button: HTMLElement, not
     else {
       const heard = mine?.heard;
       if (call) await call.say(
-        { text, lang, pic: pic?.startsWith('data:') ? undefined : pic, own: !!mine, heard: heard && { text: heard.text, lang: heard.lang } },
+        { text, lang, pic: pic?.startsWith('data:') ? undefined : pic, own: !!mine, translated: heard && { text: heard.text, lang: heard.lang } },
         await bytes(audio), justForThem, heard && await bytes(heard.audio),
       );
       else await new Audio(`data:audio/wav;base64,${audio}`).play();
@@ -366,6 +366,7 @@ const helpPhrase = (): BackupPhrase => ({ lang: langMenu.value, text: helpWords(
 const helpClips = new Map<string, Promise<void>>(); // on their way
 /** Get the clear voice where speak() looks for it. During a call this happens before the first tap. */
 function fetchHelp({ lang, text }: BackupPhrase) {
+  if (ownClip) void ownVoice(text, lang).catch(() => {});
   const key = lang + text;
   if (voices.has(key)) return Promise.resolve();
   if (!helpClips.has(key)) helpClips.set(key, post<{ audio: string }>('/api/say', { text, lang })
@@ -533,7 +534,10 @@ startButton.onclick = async () => {
       onStatus: (t) => {
         callStatus.textContent = callMessage(t);
         const joined = !!call?.hasCompany();
-        if (joined && !$('callbar').classList.contains('joined')) status.textContent = ui('justTalk');
+        if (joined && !$('callbar').classList.contains('joined')) {
+          status.textContent = ui('justTalk');
+          if (ownClip) setTimeout(() => void fetchHelp(helpPhrase()).catch(() => {}), 1000); // in the family's language too, once we know it
+        }
         $('callbar').classList.toggle('joined', joined);
       },
       onEnd: (why) => { call = undefined; finding = false; callStatus.textContent = callMessage(why); $('in-call').hidden = true; startButton.hidden = false; $('callbar').classList.remove('joined'); },
@@ -610,7 +614,7 @@ ownFile.onchange = async () => {
   ownStatus.textContent = ui('thinking');
   await readAudio(file).then(useRecording).catch(() => { ownStatus.textContent = ui('ownFailed'); });
 };
-holdToRecord($('own-record'), ownStatus, (_audio, pcm) => useRecording(pcm), 14_000);
+holdToRecord($('own-record'), ownStatus, (_audio, pcm) => useRecording(pcm), 14);
 $('own-hear').onclick = () => { const p = inLanguage()[0] ?? newPhrase(words().starters[0], langMenu.value); void speak(p, $('own-hear'), ownStatus, true); };
 $('own-remove').onclick = async () => { await setClip(); ownStatus.textContent = ui('ownRemoved'); };
 drawOwn();
@@ -651,6 +655,8 @@ langMenu.onchange = async () => {
   cancelRecording();
   localStorage.lang = langMenu.value;
   lessonPhrase = undefined;
+  spoken = [];
+  drawSpoken();
   localize();
   if (call) void fetchHelp(helpPhrase()).catch(() => {});
   startOver();
@@ -670,6 +676,47 @@ $('add').onsubmit = async (e) => {
   drawAll();
   teachStatus.textContent = ui('added', { text: p.text });
   $('list').lastElementChild?.scrollIntoView({ block: 'center' });
+};
+
+// ---- Teach by talking: a family member says the phrases, checks them, then adds them ----
+let spoken: string[] = []; // heard but not saved yet
+const listStatus = $('list-status');
+const bare = (text: string) => text.replace(/[\s.,?!।]+/g, ' ').trim().toLowerCase();
+function drawSpoken() {
+  listStatus.textContent = '';
+  $('spoken').hidden = !spoken.length;
+  $('spoken-list').replaceChildren(...spoken.map((text) => {
+    const li = el('li', {});
+    const bin = el('button', { className: 'bin', ariaLabel: ui('delete', { text }), innerHTML: icon('bin') });
+    bin.onclick = () => { spoken = spoken.filter((t) => t !== text); drawSpoken(); };
+    li.append(picture(guessPicture(text)), el('span', { className: 'text', textContent: text, lang: langMenu.value }), bin);
+    return li;
+  }));
+}
+/** Without the ones we already have. */
+function onlyNew(texts: string[]) {
+  const have = new Set(inLanguage().map((p) => bare(p.text)));
+  return texts.filter((text) => !have.has(bare(text)) && have.add(bare(text)));
+}
+holdToRecord($('say-list'), listStatus, async (audio) => {
+  const lang = langMenu.value;
+  listStatus.textContent = ui('thinking');
+  const { phrases: texts } = await post<{ phrases: string[] }>('/api/list', { audio, lang });
+  if (lang !== langMenu.value) return;
+  const before = spoken.length;
+  spoken = onlyNew([...spoken, ...texts]); // saying more adds to the list
+  drawSpoken();
+  if (!texts.length) listStatus.textContent = ui('listEmpty');
+  else if (spoken.length <= before) listStatus.textContent = ui('listKnown');
+  else $('spoken').scrollIntoView({ block: 'nearest' });
+}, 25);
+$('add-list').onclick = async () => {
+  const added = onlyNew(spoken).map((text, i) => newPhrase(text, langMenu.value, Date.now() + i));
+  spoken = [];
+  drawSpoken();
+  for (const p of added) { phrases.push(p); await save(p); }
+  drawAll();
+  listStatus.textContent = ui('listAdded');
 };
 
 // ---- Pictures: one of our drawings, or their own photo, which never leaves this device ----

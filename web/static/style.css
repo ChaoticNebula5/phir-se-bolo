@@ -113,7 +113,7 @@ html { scroll-padding-top: 88px; }
 /* ---- Teach ---- */
 .how { display: grid; gap: 16px; padding: 28px 0 24px; align-content: start; }
 .how label { font-weight: 650; } .how select { margin-left: 8px; } #add label { display: block; margin-bottom: 8px; }
-#teach-status { font-weight: 650; } #teach-status:empty { display: none; } .fine { font-size: 16px; padding-bottom: 32px; }
+#teach-status, #list-status { font-weight: 650; } #teach-status:empty, #list-status:empty { display: none; } .fine { font-size: 16px; padding-bottom: 32px; }
 ul { list-style: none; margin: 0; padding: 0 0 24px; display: grid; gap: 10px; align-content: start; }
 li { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 4px 14px; padding: 12px; border-radius: var(--round); background: #fff; }
 li .pick { grid-row: span 2; width: 76px; padding: 4px; border-radius: 10px; }
@@ -121,13 +121,14 @@ li .text { font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: a
 li .rec { grid-column: 2 / -1; justify-self: start; min-height: 48px; background: var(--yellow); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 li .rec svg { width: 20px; height: 20px; } li .rec.on { background: var(--red); } li .rec.known { background: #ece8dc; } li .rec.known.on { background: var(--red); }
 li .bin { width: 48px; min-height: 48px; padding: 0; } li .bin svg { width: 24px; height: 24px; }
+#spoken-list { padding: 14px 0; } #spoken-list li { grid-template-columns: 48px minmax(0, 1fr) 48px; } #add-list { width: 100%; }
 dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 20px; border: 0; border-radius: 18px; color: inherit; background: var(--yellow); }
 dialog::backdrop { background: #1a1710b3; }
 #pic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin: 14px 0; }
 #pic-grid button { padding: 10px; } #pic-grid .pic { width: 100%; }
 #photo { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; } label:has(+ #photo:focus-visible) { outline: 4px solid var(--ink); outline-offset: 3px; }
 
-.how details { border-top: 2px solid var(--ink); } .how details + details { border-bottom: 2px solid var(--ink); margin-top: -16px; } .how details[open] { padding-bottom: 16px; }
+.how details { border-top: 2px solid var(--ink); } .how details + details { margin-top: -16px; } .how details:last-child { border-bottom: 2px solid var(--ink); } .how details[open] { padding-bottom: 16px; }
 .how details > :not(summary):not([hidden]) { margin-top: 12px; } .how details .fine { padding: 0; }
 .how .tick { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-bottom: 8px; } .tick input { flex: none; width: 28px; height: 28px; min-height: 0; margin: 0; }
 #own-status { font-weight: 650; } #own-status:empty { display: none; }

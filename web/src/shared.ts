@@ -1,5 +1,5 @@
 // Used by both pages.
-import { LANGUAGES } from './languages';
+import { helpWords, LANGUAGES } from './languages';
 import { draw } from './pictures';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -15,6 +15,7 @@ export async function post<T>(path: string, body: object): Promise<T> {
 
 /** Same words in another language. Also turns Hindi typed in English letters into Hindi letters. */
 export async function translate(text: string, lang: string, to: string) {
+  if (text === helpWords(lang)) return helpWords(to); // Mayura turned it into a question in Telugu
   const typedInEnglish = lang !== 'en-IN' && /^[\x00-\x7f]+$/.test(text);
   if (lang === to && !typedInEnglish) return text;
   return (await post<{ text: string }>('/api/translate', { text, lang, to })).text;

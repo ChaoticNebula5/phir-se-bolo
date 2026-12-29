@@ -245,6 +245,7 @@ if (!process.argv.includes('--local-features-only')) {
     await page.selectOption('#lang', 'ta-IN');
     assert.equal(await page.locator('[data-i18n=websiteLanguage]').textContent(), 'Website language');
     await page.click('#tab-teach');
+    await page.click('#more-phrases summary');
     await page.fill('#new', 'எனக்கு இப்போது கொஞ்சம் தண்ணீர் வேண்டும் தயவுசெய்து கொண்டு வாருங்கள்');
     await page.locator('#add button').click();
     await page.locator('#list li').filter({ hasText: 'தயவுசெய்து' }).waitFor();
@@ -292,6 +293,50 @@ for (const [i, text] of taught) for (const take of [0, 1]) {
   await browser.close();
 }
 step('taught three phrases, twice each');
+
+// ---- Teach by talking: a family member lists phrases. Nothing is saved before "Add these" ----
+{
+  const browser = await chromium.launch({ args: flags('browser-list.wav') });
+  const page = await (await browser.newContext(phone)).newPage();
+  watch('list', page);
+  const saved = () => page.evaluate(() => new Promise((ok) => {
+    const open = indexedDB.open('phir-se-bolo-2');
+    open.onsuccess = () => {
+      const all = open.result.transaction('phrases').objectStore('phrases').getAll();
+      all.onsuccess = () => { open.result.close(); ok(all.result.sort((a, b) => a.at - b.at).map((p) => p.text)); };
+    };
+  }));
+  try {
+    await page.goto(url);
+    await page.click('#continue');
+    await page.click('#lesson-leave');
+    await page.click('#tab-teach');
+    const before = await saved();
+    await page.click('#more-phrases summary');
+    await hold(page, page.locator('#say-list'), 11_000); // longer than the 9 s for one phrase
+    await page.locator('#spoken li').first().waitFor({ timeout: 20_000 });
+    const texts = await page.locator('#spoken .text').allTextContents();
+    assert(texts.length >= 3 && texts.some((t) => t.includes('चश्मा')) && texts.some((t) => t.includes('पिंकी')), `Wrong phrases: ${texts}`);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.locator('#say-list').evaluate((b) => b.scrollIntoView({ block: 'start' }));
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `The list overflows at ${width}`);
+      await page.screenshot({ path: `${shots}list-${width}.png` });
+    }
+    await page.locator('#spoken .bin').first().click();
+    assert.deepEqual(await page.locator('#spoken .text').allTextContents(), texts.slice(1));
+    assert.deepEqual(await saved(), before, 'Saved before they were checked');
+    await page.click('#add-list');
+    await page.locator('#list li', { hasText: texts.at(-1) }).waitFor();
+    assert.deepEqual(await saved(), [...before, ...texts.slice(1)]);
+    assert.equal(await page.locator('#spoken').isVisible(), false);
+    assert.deepEqual(problems, []);
+    step(`added by talking: ${texts.slice(1).join(' / ')}`);
+  } catch (e) {
+    await page.screenshot({ path: `${shots}failed-list.png`, fullPage: true });
+    throw e;
+  } finally { await browser.close(); }
+}
 
 // ---- Call ----
 const speakerBrowser = await chromium.launchPersistentContext(profile, { ...phone, args: flags('browser-call.wav') });

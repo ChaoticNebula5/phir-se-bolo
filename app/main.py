@@ -153,6 +153,17 @@ async def learn(r: Recording):
     return {"take": match.pack(sound), "heard": await _hear(wav, r.lang)}
 
 
+@app.post("/api/list")
+async def spoken_list(r: Recording):
+    """A family member says what they often say. The browser shows the phrases to check before saving any."""
+    wav = r.wav()
+    match.read_wav(wav)
+    try:
+        return {"phrases": await asyncio.wait_for(sarvam.listed(wav, r.lang), 15)}
+    except TimeoutError:
+        return JSONResponse({"error": "That took too long. Please try again."}, 504)
+
+
 @app.post("/api/guess")
 async def guess(a: Attempt):
     """Which three phrases did they most likely mean, and is it likely to be any of them?"""
@@ -205,10 +216,22 @@ async def translate(w: Words):
     return {"text": (await sarvam.translate(w.text, w.lang, w.to)).strip()[:200] or w.text}
 
 
+async def _new_ideas(topic: str, lang: str) -> list[str]:
+    """If Sarvam 105B is slow or down, ask the backup. If that is too, the app's own phrases will do."""
+    for model, (seconds, _) in sarvam.IDEA_MODELS.items():
+        try:
+            if phrases := await asyncio.wait_for(sarvam.needs(topic, lang, model), seconds):
+                return phrases
+            log.warning("%s had no ideas", model)
+        except Exception as e:
+            log.warning("%s unavailable: %s", model, type(e).__name__)
+    return []
+
+
 @app.post("/api/ideas")
 async def ideas(i: Ideas):
     """Every guess was wrong and they picked a topic: phrases about it, the closest in sound first."""
-    phrases = i.phrases + (await sarvam.needs(TOPICS[i.topic], i.lang) if i.more else [])
+    phrases = i.phrases + (await _new_ideas(TOPICS[i.topic], i.lang) if i.more else [])
     phrases = list(dict.fromkeys(phrases))[:40]
     if i.heard and len(phrases) > 1:
         try:
