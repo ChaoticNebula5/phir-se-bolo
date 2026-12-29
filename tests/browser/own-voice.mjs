@@ -40,6 +40,7 @@ const newest = () => family.locator('#said > div').first();
 try {
   await speaker.goto(url);
   await speaker.click('#continue');
+  await speaker.click('#lesson-leave');
   await speaker.click('#tab-teach');
   await speaker.click('#own summary');
   await speaker.click('#own-choose');

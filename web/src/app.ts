@@ -348,9 +348,8 @@ function drawBoard() {
   $('hold-en').hidden = langMenu.value === 'en-IN';
   $('ask').textContent = words().ask;
   $('none').textContent = words().none;
-  $('intro').hidden = testing;
+  $('intro').hidden = testing || inLanguage().some((p) => p.takes.length > 1);
   $('test-help').hidden = !testing;
-  $('test-step').hidden = !testing;
   $('talk').classList.toggle('untrained', !inLanguage().some((p) => p.takes.length) && !testing);
   $('board').replaceChildren(...inLanguage().map((p) => {
     const tile = pictureTile(p.pic, p.text);
@@ -674,6 +673,7 @@ function drawLesson() {
   $('lesson-help').textContent = ui(!p ? 'chooseHelp' : n === 0 ? 'recordHelp' : n === 1 ? 'secondHelp' : 'readyHelp');
   $('lesson-choices').hidden = !!p;
   $('lesson-record').hidden = !p;
+  $('lesson-leave').textContent = ui(n ? 'leaveLesson' : 'skipLesson');
   $('lesson-status').textContent = '';
   if (!p) {
     $('lesson-choices').replaceChildren(...inLanguage().map((p) => {
@@ -716,16 +716,13 @@ function testPhrase() {
   open('talk');
   startOver();
   status.textContent = '';
-  $('tab-test').setAttribute('aria-pressed', 'true');
-  $('tab-talk').setAttribute('aria-pressed', 'false');
   $('mic').focus();
 }
 $('lesson-test').onclick = testPhrase;
-$('tab-test').onclick = testPhrase;
 $('lesson-change').onclick = () => { cancelRecording(); lessonPhrase = undefined; delete localStorage.lessonPhrase; drawLesson(); };
 $('lesson-leave').onclick = () => open('talk');
-$('start').onclick = $('teach-guided').onclick = beginLesson;
-$('continue').onclick = () => { localStorage.lang = langMenu.value; open('talk'); };
+$('start').onclick = beginLesson;
+$('continue').onclick = () => { localStorage.lang = langMenu.value; beginLesson(); };
 $('welcome-example').onclick = () => $('try-example').click();
 
 function callMessage(value: string) {
@@ -745,7 +742,7 @@ function open(tab: string) {
   status.textContent = '';
   if (tab !== 'talk') testing = false;
   for (const t of ['welcome', 'lesson', 'talk', 'teach']) $(t).hidden = t !== tab;
-  for (const t of ['talk', 'teach', 'test']) $(`tab-${t}`).setAttribute('aria-pressed', String(t === tab));
+  for (const t of ['talk', 'teach']) $(`tab-${t}`).setAttribute('aria-pressed', String(t === tab));
   $('main-nav').hidden = tab === 'welcome' || tab === 'lesson';
   drawBoard();
   scrollTo(0, 0);

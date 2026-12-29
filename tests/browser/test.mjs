@@ -84,7 +84,9 @@ try {
   await demo.reload();
   await demo.locator('#welcome:visible').waitFor();
   await demo.click('#continue');
+  await demo.click('#lesson-leave');
   await demo.click('#tab-teach');
+  await demo.click('#move summary');
   assert.deepEqual(await copyDownload(demo), fresh, 'The example changed saved phrases');
   step('two taps play unclear and clear audio with no microphone, without saving the example');
 
@@ -94,8 +96,10 @@ try {
   await desktop.locator('#welcome:visible').waitFor();
   await desktop.selectOption('#lang', 'en-IN');
   await desktop.click('#continue');
+  await desktop.click('#lesson-leave');
   await desktop.locator('#board button').first().waitFor();
-  await desktop.getByRole('button', { name: 'Teach', exact: true }).click();
+  await desktop.getByRole('button', { name: 'My phrases', exact: true }).click();
+  await desktop.click('#move summary');
   async function openCopy(page, data, message = /^(Opened the copy|कॉपी खुल गई)/) {
     const picker = page.waitForEvent('filechooser');
     await page.click('#open-copy');
@@ -116,6 +120,7 @@ try {
   await demo.reload();
   await demo.locator('#board button').first().waitFor();
   await demo.click('#tab-teach');
+  await demo.click('#move summary');
   const restored = await copyDownload(demo);
   assert.deepEqual(restored.phrases.filter((p) => p.text === incoming.text), [incoming], 'Merge must retain exactly the last eight pairs and the photo');
   assert.deepEqual(restored.phrases.find((p) => p.text === tamil.text), tamil);
@@ -210,7 +215,8 @@ if (!process.argv.includes('--local-features-only')) {
     await page.screenshot({ path: `${shots}onboarding-ready.png` });
     await page.click('#lesson-test');
     assert.equal(await page.locator('#test-help').isVisible(), true);
-    assert.equal(await page.locator('#tab-test').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#tab-talk').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#intro').isVisible(), false, 'Nothing should compete with the microphone once a phrase is taught');
     const sent = page.waitForRequest((r) => r.url().endsWith('/api/guess'));
     await hold(page, page.locator('#mic'), 2000);
     const request = (await sent).postDataJSON();
@@ -275,7 +281,7 @@ for (const [i, text] of taught) for (const take of [0, 1]) {
   watch('teach', page);
   await page.goto(url);
   await page.locator('#welcome:not([hidden]), #talk:not([hidden])').waitFor();
-  if (await page.locator('#welcome').isVisible()) await page.click('#continue');
+  if (await page.locator('#welcome').isVisible()) { await page.click('#continue'); await page.click('#lesson-leave'); }
   await page.locator('#board button').first().waitFor();
   await page.click('#tab-teach');
   await hold(page, page.locator('li', { hasText: text }).locator('.rec'), 4000);

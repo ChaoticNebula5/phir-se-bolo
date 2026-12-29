@@ -26,19 +26,20 @@
 <nav id="main-nav" aria-label="Main">
   <button id="tab-talk" aria-pressed="true" data-i18n="talk">Talk</button>
   <button id="tab-teach" aria-pressed="false" data-i18n="teach">Teach</button>
-  <button id="tab-test" aria-pressed="false" data-i18n="testPhrase">Test your phrase</button>
 </nav>
 
 <main id="welcome" class="journey" hidden>
-  <p class="step-number">01 / 03</p>
-  <h2 data-i18n="welcome">A little practice. A clearer conversation.</h2>
-  <p data-i18n="languageHelp"></p>
-  <button id="continue" class="dark" data-i18n="continue">Continue</button>
-  <button id="welcome-example" class="line" data-i18n="tryExample">Try an example</button>
+  <h2 data-i18n="welcome"></h2>
+  <ol class="steps">
+    <li><svg aria-hidden="true"><use href="#i-mic"/></svg><span data-i18n="stepTeach"></span></li>
+    <li><svg aria-hidden="true"><use href="#i-phone"/></svg><span data-i18n="stepHold"></span></li>
+    <li><svg aria-hidden="true"><use href="#i-sound"/></svg><span data-i18n="stepTap"></span></li>
+  </ol>
+  <button id="continue" class="dark" data-i18n="begin">Start</button>
+  <button id="welcome-example" class="line" data-i18n="tryExample">See an example first</button>
 </main>
 
 <main id="lesson" class="journey" hidden>
-  <p class="step-number" id="lesson-step">02 / 03</p>
   <h2 id="lesson-title"></h2>
   <p id="lesson-help"></p>
   <div id="lesson-choices" class="tiles"></div>
@@ -63,7 +64,6 @@
         <button id="try-example" data-i18n="tryExample">Try an example</button>
       </div>
     </div>
-    <p id="test-step" class="step-number" hidden>03 / 03</p>
     <p id="test-help" data-i18n="testHelp" hidden></p>
     <button id="mic" aria-describedby="hold test-help"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
     <p class="hold"><b id="hold"></b><span id="hold-en">Hold and speak</span></p>
@@ -111,14 +111,8 @@
   <section class="how">
     <h2 data-i18n="teachTitle">Teach it your voice</h2>
     <p data-i18n="teachHelp"></p>
-    <button id="teach-guided" class="dark" data-i18n="teachPhrase">Teach a phrase</button>
+    <p id="teach-status" role="status"></p>
     <form id="add"><label for="new" data-i18n="addLabel">Add something you say often</label><div class="pair"><input id="new" maxlength="200" autocomplete="off" placeholder="chashma de do"><button class="dark" data-i18n="add">Add</button></div></form>
-    <div class="pair">
-      <button id="save-copy" data-i18n="saveCopy">Save a copy</button>
-      <button id="open-copy" data-i18n="openCopy">Open a copy</button>
-    </div>
-    <input id="copy-file" type="file" accept=".json,application/json" hidden aria-label="Choose a copy">
-    <p data-i18n="copyHelp"></p>
     <details id="own">
       <summary data-i18n="ownTitle">Speak in your own voice</summary>
       <p data-i18n="ownHelp"></p>
@@ -137,7 +131,15 @@
       <p id="own-status" role="status"></p>
       <p class="fine" data-i18n="ownPrivacy"></p>
     </details>
-    <p id="teach-status" role="status"></p>
+    <details id="move">
+      <summary data-i18n="moveTitle">Use this on another phone</summary>
+      <p data-i18n="copyHelp"></p>
+      <div class="pair">
+        <button id="save-copy" data-i18n="saveCopy">Save a copy</button>
+        <button id="open-copy" data-i18n="openCopy">Open a copy</button>
+      </div>
+      <input id="copy-file" type="file" accept=".json,application/json" hidden aria-label="Choose a copy">
+    </details>
   </section>
   <ul id="list"></ul>
   <p class="fine" data-i18n="privacy"></p>
